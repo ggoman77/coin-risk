@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """코인 시장 위험도 수집기. 표준 라이브러리만 사용, API 키 없음, 매매 기능 없음.
-실행: python collect.py   -> data.json 을 읽고 새 값을 더해 다시 저장한다.
+깃허브:   python3 collect.py          -> 옆의 data.json 을 읽고 새 값을 더해 저장
+예약 작업: python3 collect.py --prev prev.json --hist hist.json --etf etf.json --pmi pmi.json --out out.json
 값을 못 가져오면 v 를 null 로 둔다. 추측하지 않는다.
 """
-import csv, io, json, os, statistics, time, urllib.request, zipfile
+import argparse, csv, io, json, os, re, statistics, time, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -13,6 +14,7 @@ CURVE = {
     "z":     [(-0.5, 0), (0, 10), (1, 40), (2, 70), (2.5, 85), (3.5, 100)],
     "rp":    [(0.8, 0), (1, 10), (1.5, 40), (2, 70), (2.4, 85), (3, 100)],
     "ma":    [(-30, 0), (0, 30), (20, 60), (40, 85), (60, 100)],
+    "w200":  [(0.6, 0), (1, 15), (1.5, 40), (2, 65), (2.4, 82), (3.5, 100)],
     "fng":   [(0, 0), (100, 100)],
     "fund":  [(-0.01, 0), (0, 15), (0.01, 40), (0.03, 70), (0.05, 85), (0.1, 100)],
     "oi":    [(-20, 0), (0, 35), (10, 60), (20, 80), (35, 100)],
@@ -20,11 +22,12 @@ CURVE = {
     "etf":   [(-3000, 0), (-1000, 15), (0, 40), (1000, 60), (2500, 85), (4000, 100)],
     "stb":   [(-5, 0), (0, 35), (2, 50), (5, 80), (8, 100)],
     "dom":   [(35, 100), (40, 92), (45, 80), (50, 65), (55, 45), (60, 20), (65, 0)],
+    "alt":   [(0, 0), (25, 25), (50, 55), (75, 85), (100, 100)],
     "kimp":  [(-2, 0), (0, 15), (2, 35), (5, 65), (8, 85), (12, 100)],
     "kvol":  [(1, 5), (2, 25), (4, 60), (10, 85), (20, 100)],
 }
-WEIGHT = {"z": 12, "rp": 8, "ma": 10, "fng": 15, "fund": 8, "oi": 6, "ls": 6,
-          "etf": 9, "stb": 6, "dom": 10, "kimp": 5, "kvol": 5}
+WEIGHT = {"z": 10, "rp": 6, "ma": 7, "w200": 8, "fng": 14, "fund": 8, "oi": 5, "ls": 5,
+          "etf": 8, "stb": 6, "dom": 5, "alt": 9, "kimp": 4, "kvol": 5}
 MIN_COVER = 60  # 확인된 지표의 비중 합이 이보다 작으면 점수를 내지 않는다
 
 
@@ -103,6 +106,92 @@ def closes():
     """바이낸스 현물 BTC 일봉. 마지막 항목은 진행 중인 봉(현재가)."""
     k = js("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000")
     return {day(datetime.fromtimestamp(x[0] / 1000, UTC)): float(x[4]) for x in k}
+
+
+def weekly():
+    """바이낸스 현물 BTC 주봉 종가. 마지막은 진행 중인 주(현재가)."""
+    k = js("https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1w&limit=200")
+    return [float(x[4]) for x in k]
+
+
+def ethbtc():
+    k = js("https://data-api.binance.vision/api/v3/klines?symbol=ETHBTC&interval=1d&limit=31")
+    a, b = float(k[0][4]), float(k[-1][4])
+    return {"v": round(b, 5), "chg": round((b / a - 1) * 100, 1)}
+
+
+NOT_ALT = re.compile(r"wrapped|staked|bridged|restak|heloc|gold|treasury|liquidity|fund|yield|euro|eurcv|\beth?tbl\b", re.I)
+
+
+def altseason():
+    """시총 상위 50개 알트 중 최근 30일 동안 오르면서 비트보다 더 오른 비율(%)."""
+    m = js("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc"
+           "&per_page=150&page=1&price_change_percentage=30d")
+    f = "price_change_percentage_30d_in_currency"
+    btc = next(x[f] for x in m if x["id"] == "bitcoin")
+    alts = []
+    for x in m:
+        c, p = x.get(f), x.get("current_price")
+        if x["id"] == "bitcoin" or c is None or not p or NOT_ALT.search(x["id"] + " " + x["name"]):
+            continue
+        if abs(c) < 1 and 0.9 < p < 1.3 or re.search(r"usd|eur", x["symbol"], re.I):  # 스테이블코인류
+            continue
+        alts.append(c)
+    if len(alts) < 50:
+        raise RuntimeError(f"알트 {len(alts)}개뿐")
+    alts = alts[:50]
+    return {"v": round(sum(c > max(btc, 0) for c in alts) / 50 * 100), "beat": sum(c > btc for c in alts)}
+
+
+# ---------- 거시 환경 (점수에 넣지 않음) ----------
+# 이름: (FRED 번호, 비교 일수, 며칠까지 늦어도 되는지, % 변화인지, 순풍 기준, 역풍 기준)
+MACRO = {"ff": ("DFEDTARU", 90, 7, False, -0.01, 0.01), "t10": ("DGS10", 30, 10, False, -0.2, 0.2),
+         "usd": ("DTWEXBGS", 30, 16, True, -1, 1), "oil": ("DCOILWTICO", 30, 16, True, -5, 10)}
+
+
+def macro():
+    now, out = datetime.now(UTC), {}
+
+    def one(k):
+        fid, back, slack, pct, lo, hi = MACRO[k]
+        t = raw(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={fid}&cosd={day(now - timedelta(days=160))}", 2)
+        ser = {}
+        for x in csv.reader(io.StringIO(t.decode())):
+            try:
+                ser[x[0]] = float(x[1])
+            except (ValueError, IndexError):
+                pass
+        v, d = last_on(ser, day(now), slack)
+        if v is None:
+            raise RuntimeError("최근 값 없음")
+        b, _ = last_on(ser, day(datetime.strptime(d, "%Y-%m-%d") - timedelta(days=back)), 10)
+        if b is None:
+            raise RuntimeError("비교할 값 없음")
+        c = round((v / b - 1) * 100, 1) if pct else round(v - b, 2)
+        w = "tail" if c <= lo else "head" if c >= hi else "flat"
+        if k == "oil" and c <= -20:
+            w = "crash"  # 폭락은 침체 신호일 수 있어 순풍으로 치지 않는다
+        return {"v": v, "c": c, "d": d, "w": w}
+    for k in MACRO:
+        x = safe("macro_" + k, lambda: one(k))
+        out[k] = x or {"v": None}
+    return out
+
+
+def macro_shared():
+    """예약 작업용: 깃허브가 모아 둔 거시 값을 그대로 쓴다."""
+    x = js("https://raw.githubusercontent.com/ggoman77/coin-risk/main/data.json")["latest"]
+    if time.time() - x["t"] > 3 * 86400 or not x.get("macro"):
+        raise RuntimeError("깃허브 거시 값이 오래됨")
+    return x["macro"]
+
+
+def wind(m):
+    w = [x["w"] for x in (m or {}).values() if x.get("v") is not None]
+    if len(w) < 3:
+        return None
+    n = w.count("tail") - w.count("head")
+    return "tail" if n >= 2 else "head" if n <= -2 else "mixed"
 
 
 def fng():
@@ -199,6 +288,9 @@ def snapshot(S, d, etf, live):
         if len(ds) == 120:
             m = sum(S["px"][k] for k in ds) / 120
             I["ma"] = {"v": round((px / m - 1) * 100, 1), "d": d, "x": [round(px), round(m)]}
+    if live and S["wk"] and len(S["wk"]) == 200:
+        m = sum(S["wk"]) / 200
+        I["w200"] = {"v": round(S["wk"][-1] / m, 2), "d": d, "x": [round(m)]}
     v, k = last_on(S["fng"], d, 1)
     if v is not None:
         I["fng"] = {"v": v, "d": k}
@@ -228,6 +320,8 @@ def snapshot(S, d, etf, live):
     if live:
         if S["dom"]:
             I["dom"] = {"v": round(S["dom"], 1), "d": d}
+        if S["alt"]:
+            I["alt"] = {"v": S["alt"]["v"], "d": d, "x": [S["alt"]["beat"]]}
         if S["kvol"]:
             I["kvol"] = {"v": round(S["kvol"], 2), "d": d}
     for k in I:
@@ -238,22 +332,49 @@ def snapshot(S, d, etf, live):
 
 
 def compare(hist, now, s, hours, tol):
+    """그때 저장한 지표별 점수에 지금의 비중을 적용해 비교한다(비중을 바꿔도 비교가 맞도록)."""
     t0 = now - hours * 3600
-    c = [h for h in hist if h.get("score") is not None and abs(h["t"] - t0) <= tol * 3600]
+    c = [h for h in hist if abs(h["t"] - t0) <= tol * 3600 and total(h["s"])[0] is not None]
     if not c:
         return None
     h = min(c, key=lambda x: abs(x["t"] - t0))
     keys = [k for k in h["s"] if h["s"][k] is not None and s.get(k) is not None]
     a, n = total(s, keys)
     b, _ = total(h["s"], keys)
-    return {"score": h["score"], "n": h["n"], "t": h["t"],
-            "delta": None if a is None or b is None else a - b, "same": n}
+    old, m = total(h["s"])
+    return {"score": old, "n": m, "t": h["t"], "delta": None if a is None or b is None else a - b, "same": n}
 
 
-def etf_file(folder, today):
+def alerts(prev, score):
+    """기준선을 넘는 순간 한 번만 알림. 3점 이상 되돌아가면 다시 켜진다."""
+    arm = dict(prev.get("arm") or {})
+    old, fired = prev.get("score"), []
+    old = "확인 안 됨" if old is None else old
+    if score is None:
+        return arm, fired
+    for lv in (60, 80):
+        k = f"up{lv}"
+        if k not in arm:
+            arm[k] = score < lv
+        elif arm[k] and score >= lv:
+            arm[k] = False
+            fired.append(f"시장 위험 점수가 {lv}을 넘었어요 ({old} → {score})")
+        elif score <= lv - 3:
+            arm[k] = True
+    if "dn30" not in arm:
+        arm["dn30"] = score >= 30
+    elif arm["dn30"] and score < 30:
+        arm["dn30"] = False
+        fired.append(f"시장 위험 점수가 30 아래로 내려갔어요 ({old} → {score})")
+    elif score >= 33:
+        arm["dn30"] = True
+    return arm, fired
+
+
+def etf_file(path, today):
     """etf.json: 집계가 끝난 날의 비트코인 현물 ETF 순유입(백만 달러). 확인된 값만 직접 추가한다."""
     out = {}
-    for x in json.load(open(os.path.join(folder, "etf.json"), encoding="utf-8")):
+    for x in json.load(open(path, encoding="utf-8")):
         d, v = x["d"], float(x["v"])
         datetime.strptime(d, "%Y-%m-%d")
         if d <= today and abs(v) < 5000:
@@ -261,36 +382,61 @@ def etf_file(folder, today):
     return out
 
 
+def save(path, obj):
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(path + ".tmp", path)
+
+
 def main():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")
-    data = json.load(open(path, encoding="utf-8"))
-    prev, hist = data.get("latest") or {}, data.get("history") or []
+    p = argparse.ArgumentParser()
+    for a in ("prev", "hist", "etf", "pmi", "out"):
+        p.add_argument("--" + a)
+    a = p.parse_args()
+    here = os.path.dirname(os.path.abspath(__file__))
+    load = lambda f, dflt: json.load(open(f, encoding="utf-8")) if f else dflt
+    task = bool(a.out)  # 예약 작업 방식
+    if task:
+        prev, hist, etf_path = load(a.prev, {}), load(a.hist, []), a.etf
+    else:
+        data = load(os.path.join(here, "data.json"), {})
+        prev, hist, etf_path = data.get("latest") or {}, data.get("history") or [], os.path.join(here, "etf.json")
     now = datetime.now(UTC)
     d, t = day(now), int(now.timestamp())
     rows = {x["d"]: x["v"] for x in prev.get("etf") or []}
-    rows.update(safe("etf", lambda: etf_file(os.path.dirname(path), d)) or {})
+    if etf_path:
+        rows.update(safe("etf", lambda: etf_file(etf_path, d)) or {})
     etf = [{"d": k, "v": rows[k]} for k in sorted(rows)][-30:]
-    S = {"oc": safe("onchain", onchain), "px": safe("price", closes), "fng": safe("fng", fng),
-         "fund": safe("funding", funding),
+    S = {"oc": safe("onchain", onchain), "px": safe("price", closes), "wk": safe("weekly", weekly),
+         "fng": safe("fng", fng), "fund": safe("funding", funding),
          "fut": safe("futures", lambda: futures([day(now - timedelta(days=i)) for i in range(1, 34)])),
          "stb": safe("stable", stable), "dom": safe("dominance", dominance), "fxnow": safe("fx", fx_now),
-         "up": safe("upbit", upbit_days), "kvol": safe("krw_volume", krw_volume), "fx": None}
+         "alt": safe("altseason", altseason), "up": safe("upbit", upbit_days),
+         "kvol": safe("krw_volume", krw_volume), "fx": None}
     I = snapshot(S, d, etf, True)
     s = {k: x.get("s") for k, x in I.items()}
     score, n = total(s)
-    print("점수", score, "| 확인된 지표", n, "/ 12")
-    for k, x in I.items():
-        print(f"  {k:5} {x}")
+    mac = (safe("macro", macro_shared) if task else macro()) or {k: {"v": None} for k in MACRO}
+    latest = {"t": t, "score": score, "n": n, "ind": I, "etf": etf, "macro": mac, "wind": wind(mac),
+              "ethbtc": safe("ethbtc", ethbtc),
+              "day": compare(hist, t, s, 24, 14), "week": compare(hist, t, s, 168, 26)}
+    entry = {"t": t, "score": score, "n": n, "s": s}
+    print("점수", score, "| 확인된 지표", n, "/", len(WEIGHT), "| 거시", latest["wind"])
+    for k, x in {**I, **mac, "ethbtc": latest["ethbtc"]}.items():
+        print(f"  {k:6} {x}")
     for k, e in ERR.items():
         print(f"::warning title=가져오지 못함::{k}: {e}")
     if n == 0:
         raise SystemExit("모든 지표를 가져오지 못해 저장하지 않음")
-    data = {"latest": {"t": t, "score": score, "n": n, "ind": I, "etf": etf,
-                       "day": compare(hist, t, s, 24, 14), "week": compare(hist, t, s, 168, 26)},
-            "history": (hist + [{"t": t, "score": score, "n": n, "s": s}])[-400:]}
-    with open(path + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(path + ".tmp", path)
+    if task:
+        pmi = load(a.pmi, None) or prev.get("pmi")
+        if pmi:
+            latest["pmi"] = pmi
+        latest["arm"], fired = alerts(prev, score)
+        save(a.out, {"latest": latest, "entry": entry, "alerts": fired, "errors": ERR})
+        print("알림", fired or "없음")
+    else:
+        save(os.path.join(here, "data.json"), {"latest": latest, "history": (hist + [entry])[-400:]})
 
 
 if __name__ == "__main__":

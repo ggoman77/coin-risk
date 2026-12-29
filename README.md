@@ -4,6 +4,7 @@
 
 - 0~30 저위험, 30~60 보통, 60~80 주의, 80~100 과열
 - 낮은 점수는 "과열이 아니다"라는 뜻이며, 안전하거나 바닥이라는 뜻이 아닙니다.
+- 거시 환경(기준금리, 10년물, 달러, 유가)은 점수와 따로 순풍·역풍으로 표시합니다.
 - 공개 데이터만 사용합니다. 거래소 API 키와 매매 기능이 없습니다.
 - 값을 못 가져온 지표는 "확인 안 됨"으로 표시하고 점수에서 뺍니다.
 - 투자 권유가 아닙니다.
@@ -20,4 +21,4 @@
 
 ## 데이터 출처
 
-Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, Farside Investors
+Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, FRED(세인트루이스 연은)
