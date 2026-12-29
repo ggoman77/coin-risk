@@ -21,4 +21,4 @@
 
 ## 데이터 출처
 
-Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, FRED(세인트루이스 연은)
+Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, 뉴욕 연은, 미국 재무부, 유럽중앙은행, EIA

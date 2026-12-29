@@ -144,26 +144,56 @@ def altseason():
 
 
 # ---------- 거시 환경 (점수에 넣지 않음) ----------
-# 이름: (FRED 번호, 비교 일수, 며칠까지 늦어도 되는지, % 변화인지, 순풍 기준, 역풍 기준)
-MACRO = {"ff": ("DFEDTARU", 90, 7, False, -0.01, 0.01), "t10": ("DGS10", 30, 10, False, -0.2, 0.2),
-         "usd": ("DTWEXBGS", 30, 16, True, -1, 1), "oil": ("DCOILWTICO", 30, 16, True, -5, 10)}
+# 이름: (비교 일수, 며칠까지 늦어도 되는지, % 변화인지, 순풍 기준, 역풍 기준)
+MACRO = {"ff": (90, 7, False, -0.01, 0.01), "t10": (30, 7, False, -0.2, 0.2),
+         "usd": (30, 7, True, -1.5, 1.5), "oil": (30, 16, True, -5, 10)}
+
+
+def src_ff():
+    """뉴욕 연은: 연방기금 목표 금리 상단."""
+    d = js("https://markets.newyorkfed.org/api/rates/unsecured/effr/last/110.json")["refRates"]
+    return {x["effectiveDate"]: float(x["targetRateTo"]) for x in d if x.get("targetRateTo") is not None}
+
+
+def src_t10():
+    """미국 재무부: 10년물 국채 금리."""
+    out, y = {}, datetime.now(UTC).year
+    for yr in (y - 1, y):
+        t = raw("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+                f"{yr}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yr}&page&_format=csv", 2).decode()
+        for r in csv.DictReader(io.StringIO(t)):
+            if r.get("10 Yr"):
+                out[day(datetime.strptime(r["Date"], "%m/%d/%Y"))] = float(r["10 Yr"])
+    return out
+
+
+def src_usd():
+    """유럽중앙은행 고시 환율로 달러지수(DXY) 산식을 계산."""
+    t = raw("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml", 2).decode()
+    out = {}
+    for d, body in re.findall(r"<Cube time=[\"'](\d{4}-\d\d-\d\d)[\"']>(.*?)</Cube>", t, re.S):
+        e = {c: float(v) for c, v in re.findall(r"currency=[\"'](\w+)[\"'] rate=[\"']([\d.]+)[\"']", body)}
+        u = e["USD"]
+        out[d] = (50.14348112 * u ** -0.576 * (e["JPY"] / u) ** 0.136 * (u / e["GBP"]) ** -0.119
+                  * (e["CAD"] / u) ** 0.091 * (e["SEK"] / u) ** 0.042 * (e["CHF"] / u) ** 0.036)
+    return out
+
+
+def src_oil():
+    """미국 에너지정보청(EIA) WTI 현물 가격. datasets/oil-prices 가 옮겨 둔 파일."""
+    t = raw("https://raw.githubusercontent.com/datasets/oil-prices/main/data/wti-daily.csv", 2).decode()
+    return {r["Date"]: float(r["Price"]) for r in list(csv.DictReader(io.StringIO(t)))[-150:] if r["Price"]}
 
 
 def macro():
     now, out = datetime.now(UTC), {}
 
     def one(k):
-        fid, back, slack, pct, lo, hi = MACRO[k]
-        t = raw(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={fid}&cosd={day(now - timedelta(days=160))}", 2)
-        ser = {}
-        for x in csv.reader(io.StringIO(t.decode())):
-            try:
-                ser[x[0]] = float(x[1])
-            except (ValueError, IndexError):
-                pass
+        back, slack, pct, lo, hi = MACRO[k]
+        ser = {"ff": src_ff, "t10": src_t10, "usd": src_usd, "oil": src_oil}[k]()
         v, d = last_on(ser, day(now), slack)
         if v is None:
-            raise RuntimeError("최근 값 없음")
+            raise RuntimeError("최근 값 없음, 마지막 " + max(ser, default="-"))
         b, _ = last_on(ser, day(datetime.strptime(d, "%Y-%m-%d") - timedelta(days=back)), 10)
         if b is None:
             raise RuntimeError("비교할 값 없음")
@@ -171,10 +201,9 @@ def macro():
         w = "tail" if c <= lo else "head" if c >= hi else "flat"
         if k == "oil" and c <= -20:
             w = "crash"  # 폭락은 침체 신호일 수 있어 순풍으로 치지 않는다
-        return {"v": v, "c": c, "d": d, "w": w}
+        return {"v": round(v, 2), "c": c, "d": d, "w": w}
     for k in MACRO:
-        x = safe("macro_" + k, lambda: one(k))
-        out[k] = x or {"v": None}
+        out[k] = safe("macro_" + k, lambda: one(k)) or {"v": None}
     return out
 
 
