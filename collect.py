@@ -3,7 +3,7 @@
 실행: python collect.py   -> data.json 을 읽고 새 값을 더해 다시 저장한다.
 값을 못 가져오면 v 를 null 로 둔다. 추측하지 않는다.
 """
-import csv, html, io, json, os, re, statistics, time, urllib.request, zipfile
+import csv, io, json, os, statistics, time, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -250,27 +250,15 @@ def compare(hist, now, s, hours, tol):
             "delta": None if a is None or b is None else a - b, "same": n}
 
 
-def etf_table():
-    """Farside 표에서 IBIT 와 FBTC 가 모두 채워진(집계가 끝난) 날의 합계만 읽는다."""
-    page = raw("https://farside.co.uk/btc/", 2).decode("utf-8", "replace")
-    out, col = [], None
-    for tr in re.findall(r"<tr.*?</tr>", page, re.S | re.I):
-        c = [html.unescape(re.sub(r"<[^>]+>", "", x)).strip() for x in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)]
-        if "IBIT" in c and "FBTC" in c:
-            col = (c.index("IBIT"), c.index("FBTC"))
-        if not c or not col or not re.fullmatch(r"\d{1,2} [A-Z][a-z]{2} \d{4}", c[0]) or len(c) <= max(col):
-            continue
-
-        def num(x):
-            x = x.replace(",", "")
-            m = re.fullmatch(r"\((\d+\.?\d*)\)|(-?\d+\.?\d*)", x)
-            return None if not m else -float(m[1]) if m[1] else float(m[2])
-        v = [num(c[col[0]]), num(c[col[1]]), num(c[-1])]
-        if None not in v:
-            out.append({"d": day(datetime.strptime(c[0], "%d %b %Y")), "v": v[2]})
-    if not out:
-        raise RuntimeError("표를 읽지 못함")
-    return out[-15:]
+def etf_file(folder, today):
+    """etf.json: 집계가 끝난 날의 비트코인 현물 ETF 순유입(백만 달러). Claude 예약 작업이 확인해 올린다."""
+    out = {}
+    for x in json.load(open(os.path.join(folder, "etf.json"), encoding="utf-8")):
+        d, v = x["d"], float(x["v"])
+        datetime.strptime(d, "%Y-%m-%d")
+        if d <= today and abs(v) < 5000:
+            out[d] = v
+    return out
 
 
 def main():
@@ -280,9 +268,7 @@ def main():
     now = datetime.now(UTC)
     d, t = day(now), int(now.timestamp())
     rows = {x["d"]: x["v"] for x in prev.get("etf") or []}
-    for x in safe("etf", etf_table) or []:
-        if x["d"] <= d and abs(x["v"]) < 5000:
-            rows[x["d"]] = x["v"]
+    rows.update(safe("etf", lambda: etf_file(os.path.dirname(path), d)) or {})
     etf = [{"d": k, "v": rows[k]} for k in sorted(rows)][-30:]
     S = {"oc": safe("onchain", onchain), "px": safe("price", closes), "fng": safe("fng", fng),
          "fund": safe("funding", funding),
