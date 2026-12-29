@@ -251,7 +251,7 @@ def compare(hist, now, s, hours, tol):
 
 
 def etf_file(folder, today):
-    """etf.json: 집계가 끝난 날의 비트코인 현물 ETF 순유입(백만 달러). Claude 예약 작업이 확인해 올린다."""
+    """etf.json: 집계가 끝난 날의 비트코인 현물 ETF 순유입(백만 달러). 확인된 값만 직접 추가한다."""
     out = {}
     for x in json.load(open(os.path.join(folder, "etf.json"), encoding="utf-8")):
         d, v = x["d"], float(x["v"])

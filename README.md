@@ -14,7 +14,7 @@
 |---|---|
 | `index.html` | 화면 |
 | `collect.py` | 지표 수집과 점수 계산 (비중과 기준점은 맨 위 `WEIGHT`, `CURVE`) |
-| `etf.json` | 비트코인 현물 ETF 하루 순유입(백만 달러). 예약 작업이 확인해 올림 |
+| `etf.json` | 비트코인 현물 ETF 하루 순유입(백만 달러). 자동 수집 안 됨, 확인된 값만 직접 추가 |
 | `data.json` | 최신 값과 기록 (자동으로 갱신) |
 | `.github/workflows/update.yml` | 하루 여섯 번 수집하고 페이지에 반영 |
 
