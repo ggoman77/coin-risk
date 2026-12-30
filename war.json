@@ -1,8 +1,12 @@
 {
- "t": 1798607879,
+ "t": 1798608142,
  "s": "worse",
- "line": "28일 오만 앞바다에서 유조선 두 척이 또 공격받았어요. 이란은 제재와 해상 봉쇄가 풀리기 전에는 미국과 협상하지 않겠다고 해요.",
+ "line": "미국이 28일 쿠바 아바나의 군사시설을 공습했어요. 호르무즈 쪽에서는 유조선 공격이 이어지고, 이란은 봉쇄와 제재가 풀리기 전에는 미국과 협상하지 않겠다고 해요.",
  "src": [
+  {
+   "n": "NBC",
+   "u": "https://www.nbcnews.com/world/latin-america/us-launches-military-strike-cuba-rcna616710"
+  },
   {
    "n": "Business Recorder(로이터)",
    "u": "https://www.brecorder.com/news/40455779/oil-prices-steady-though-hormuz-tanker-attacks-revive-some-supply-concerns"
