@@ -288,12 +288,39 @@ def dots(old):
     return new
 
 
+# ---------- 다음 금리 결정 확률 (점수에 넣지 않음) ----------
+def odds(old):
+    """예측시장 칼시의 공개 시세로 가까운 두 회의의 인상·유지·인하 확률(%)을 구한다."""
+    d = js("https://api.elections.kalshi.com/trade-api/v2/events?series_ticker=KXFEDDECISION&status=open"
+           "&with_nested_markets=true&limit=20")
+    now, out = time.time(), []
+    for e in d["events"]:
+        t = datetime.fromisoformat(e["strike_date"].replace("Z", "+00:00")).timestamp()
+        p, vol = {}, 0
+        for m in e["markets"]:
+            b, a, last = (float(m.get(k) or 0) for k in ("yes_bid_dollars", "yes_ask_dollars", "last_price_dollars"))
+            p[m["ticker"].rsplit("-", 1)[1]] = (a + b) / 2 if 0 < a - b <= 0.06 else last
+            vol += float(m.get("volume_fp") or 0)
+        if t < now or set(p) != {"C26", "C25", "H0", "H25", "H26"} or vol < 50000 or not 0.85 < sum(p.values()) < 1.2:
+            continue
+        w = 100 / sum(p.values())
+        out.append({"t": int(t), "up": round((p["H25"] + p["H26"]) * w), "big": round(p["H26"] * w),
+                    "down": round((p["C25"] + p["C26"]) * w)})
+    out = sorted(out, key=lambda x: x["t"])[:2]
+    if not out:
+        raise RuntimeError("쓸 수 있는 회의 없음")
+    for x in out:
+        x["hold"] = 100 - x["up"] - x["down"]
+    h = [x for x in (old or {}).get("h", []) if x["m"] == out[0]["t"] and x["t"] > now - 9 * 86400]
+    return {"t": int(now), "m": out, "h": h + [{"t": int(now), "m": out[0]["t"], "up": out[0]["up"]}]}
+
+
 def macro_shared():
     """예약 작업용: 깃허브가 모아 둔 거시·물가 값을 그대로 쓴다."""
     x = js("https://raw.githubusercontent.com/ggoman77/coin-risk/main/data.json")["latest"]
     if time.time() - x["t"] > 3 * 86400 or not x.get("macro"):
         raise RuntimeError("깃허브 거시 값이 오래됨")
-    return x["macro"], x.get("econ"), x.get("dots")
+    return x["macro"], x.get("econ"), x.get("dots"), x.get("odds")
 
 
 def wind(m):
@@ -527,13 +554,14 @@ def main():
     s = {k: x.get("s") for k, x in I.items()}
     score, n = total(s)
     if task:
-        mac, eco, dot = safe("macro", macro_shared) or (None, None, None)
+        mac, eco, dot, odd = safe("macro", macro_shared) or (None,) * 4
     else:
         mac, eco, dot = macro(), safe("econ", econ), safe("dots", lambda: dots(prev.get("dots")))
+        odd = safe("odds", lambda: odds(prev.get("odds")))
     mac = mac or {k: {"v": None} for k in MACRO}
     eco = eco or prev.get("econ")  # 한 달에 한 번 나오는 자료라 직전 값을 달 이름과 함께 유지
     latest = {"t": t, "score": score, "n": n, "ind": I, "etf": etf, "macro": mac, "wind": wind(mac),
-              "econ": eco, "dots": dot or prev.get("dots"), "ethbtc": safe("ethbtc", ethbtc),
+              "econ": eco, "odds": odd, "dots": dot or prev.get("dots"), "ethbtc": safe("ethbtc", ethbtc),
               "day": compare(hist, t, s, 24, 14), "week": compare(hist, t, s, 168, 26)}
     entry = {"t": t, "score": score, "n": n, "s": s}
     print("점수", score, "| 확인된 지표", n, "/", len(WEIGHT), "| 거시", latest["wind"])

@@ -104,6 +104,17 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 </style>
 <div id="prices" role="tabpanel" aria-labelledby="t-prices" hidden>
 <div class="in lead"><h2 id="pt">물가를 불러오는 중이에요</h2><p id="pp"></p></div>
+<style>
+#od .m{border-top:1px solid var(--line);padding:14px 0 16px}#od .m:first-child{border-top:0;padding-top:4px}
+#od h3{font-size:16px;font-weight:600}#od h3 span{font-weight:400;color:var(--sub);font-size:14px;margin-left:8px}
+#od .top{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px}#od .top b{font-size:52px;line-height:1;font-weight:700;letter-spacing:-.03em}#od .top span{font-size:18px;font-weight:600}
+#od .m+.m .top b{font-size:34px}
+#od .bar3{display:flex;gap:3px;height:16px}#od .bar3 i{min-width:3px}
+#od .leg{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin-top:6px}#od .leg i{display:inline-block;width:11px;height:11px;margin-right:6px}
+#odbox a{color:inherit}
+</style>
+<section class="box" id="odbox"><div class="in"><h2>다음 금리 결정 확률</h2><p class="note" id="on"></p><div id="od"></div>
+<p class="note">예측시장 칼시에서 실제 돈을 걸고 거래되는 값이에요. CME 페드워치와 몇 %p 다를 수 있어요. <a href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">CME에서 직접 보기</a></p></div></section>
 <section class="box"><div class="in"><h2>미국 물가 (1년 전 대비)</h2>
 <div class="key"><span><i style="background:#d41f15"></i>소비자(CPI)</span><span><i style="background:var(--ink)"></i>생산자(PPI)</span></div>
 <p class="note">빨강은 금리를 내리기 어렵게 하는 쪽, 초록은 쉽게 하는 쪽이에요.</p>
@@ -257,7 +268,7 @@ function draw(){
   }else o+=`<text x="0" y="90">기록이 쌓이면 흐름이 보여요.</text>`;
   s.innerHTML=o;
 }
-function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);mac();econ();dots();rows();draw()}
+function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);odds();mac();econ();dots();rows();draw();dates()}
 const fail=m=>{if(!L){$('at').textContent='';$('say').textContent=m}};
 // ---- 물가와 고용
 const mm=m=>Number(m.slice(5))+'월';
@@ -292,6 +303,21 @@ function pdraw(){
   o+=ln(A,'#d41f15')+ln(B,'var(--ink)');
   const lb=m=>Number(m.slice(2,4))+'년 '+Number(m.slice(5))+'월';
   s.innerHTML=o+`<text x="0" y="194">${lb(ms[0])}</text><text x="${R}" y="194" text-anchor="end">${lb(ms[ms.length-1])}</text>`;
+}
+// ---- 금리 결정 확률
+function odds(){
+  const o=L?.odds,box=$('od'),ok=Array.isArray(o?.m)&&o.m.length>0,ms=ok?o.m.filter(x=>x.t*1000>Date.now()):[];box.textContent='';
+  if(!ms.length){$('on').textContent='이번에는 확률을 가져오지 못했어요.';return}
+  const wk=(o.h||[]).filter(x=>x.m===ms[0].t&&x.t<o.t-6*86400).pop(),ff=L.macro?.ff?.v;
+  $('on').textContent=when(o.t)+' 기준'+(wk?`. 일주일 전 인상 확률은 ${f(wk.up)}%였어요.`:'');
+  ms.forEach((x,i)=>{
+    const S=[['인상',x.up,'#e8251a'],['유지',x.hold,'#8d989f'],['인하',x.down,'#1f9d5b']],b=[...S].sort((p,q)=>q[1]-p[1])[0];
+    const r=el('div','m'),h=el('h3','',dm(x.t*1000)+' 결정'),t=el('div','top'),bar=el('div','bar3'),lg=el('div','leg');
+    h.append(el('span','',dleft(x.t*1000)));t.append(el('b','',f(b[1])+'%'),el('span','',b[0]));
+    if(i===0&&typeof ff==='number'&&b[0]!=='유지'){const n=b[0]==='인상'?.25:-.25;t.append(el('span','',`(${f(ff-.25+n,2)}~${f(ff+n,2)}%)`))}
+    for(const [n,v,c] of S){const e=el('i');e.style.cssText=`flex:${Math.max(v,.5)};background:${c}`;bar.append(e);const l=el('span'),k=el('i');k.style.background=c;l.append(k,`${n} ${f(v)}%`);lg.append(l)}
+    r.append(h,t,bar,lg);box.append(r);
+  });
 }
 // ---- 점도표
 const yl=y=>y==='long'?'장기':y+'년 말',q1=v=>(Math.round(v*1000)/1000).toFixed(1)+'%';
@@ -348,7 +374,8 @@ function dates(){
   $('dd').textContent=dleft(n.t);$('dn').textContent=n.n;$('dw').textContent=`${dm(n.t)} ${hm(n.t)}. ${n.x}`;
   const q=$('next').firstElementChild,fd=up.find(e=>e.k==='fed');q.textContent='';
   q.append(el('span','','다음 일정'),el('b','',`${dleft(n.t)} ${n.n}, ${dm(n.t)} ${hm(n.t)} ›`));
-  if(fd&&fd!==n)q.append(el('span','',`연준 금리 결정은 ${dleft(fd.t)}, ${dm(fd.t)}`));
+  const om=fd&&L?.odds?.m?.find(x=>Math.abs(x.t*1000-fd.t)<864e5);
+  if(fd)q.append(el('span','',(fd===n?'':`연준 금리 결정은 ${dleft(fd.t)}, ${dm(fd.t)}`)+(om?`${fd===n?'':'. '}인상 확률 ${f(om.up)}%`:'')));
   let last='';const lim=Date.now()+75*864e5,show=full?up:up.filter(e=>e.t<lim);
   for(const e of show){
     const mo=kd(e.t,{year:'numeric',month:'long'});if(mo!==last){last=mo;box.append(el('h2','in mon',mo))}
