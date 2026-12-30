@@ -6,6 +6,8 @@
 <title>코인 시장 위험도</title>
 <meta name="description" content="코인 시장 전체의 과열 정도를 0~100점으로 보여주는 페이지">
 <meta name="theme-color" content="#0b0d0e">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
+<meta property="og:title" content="코인 시장 위험도"><meta property="og:description" content="지금 코인 시장이 얼마나 과열됐는지, 금리·유가·달러·전쟁은 어떤지 한눈에 봐요."><meta property="og:type" content="website"><meta property="og:url" content="https://ggoman77.github.io/coin-risk/"><meta property="og:image" content="https://ggoman77.github.io/coin-risk/share.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#101214,#f1f3f4);--sub:light-dark(#4a535a,#a9b3ba);--line:light-dark(#c3cbd1,#353c42);--g:#1f9d5b;--y:#f5bd1f;--r:#e8251a}
@@ -176,7 +178,7 @@ const G=[
  ['z','MVRV Z',v=>f(v,2),['투자자 평균 원가 근처이거나 아래예요. 과거 바닥권에서 보이던 값이에요.','평균 원가보다 꽤 올라온 상태예요.','평균 원가보다 많이 비싸요. 과거 고점에 가까운 값이에요.']],
  ['rp','BTC 가격 ÷ 실현가격',v=>f(v,2)+'배',['지금 가격이 시장 전체의 평균 매수가와 비슷하거나 낮아요.','평균 매수자가 제법 이익을 보고 있어요.','평균 매수자의 이익이 커서 팔고 싶은 사람이 많아질 수 있어요.'],1,x=>`현재가 ${f(x[0])}달러, 실현가격 ${f(x[1])}달러`],
  ['w200','BTC 200주선 배수',v=>f(v,2)+'배',v=>v<1?'약 4년 평균보다 싸요. 과거에는 큰 하락장 끝 무렵에 보이던 값이에요.':v<1.5?'약 4년 평균보다 조금 높아요.':v<2.12?'약 4년 평균보다 많이 올랐어요.':'약 4년 평균의 두 배를 넘어요. 과거 고점 부근의 값이에요.',1,x=>`200주 평균 ${f(x[0])}달러`],
- ['ma','BTC 120일선',v=>(v>=0?'위 ':'아래 ')+sg(v,1)+'%',v=>v<0?'최근 넉 달 평균보다 낮아요. 과열은 아니지만 하락 추세예요.':v<8?'넉 달 평균 위로 올라와 있어요.':v<28?'넉 달 평균보다 꽤 높아요.':'넉 달 평균에서 너무 멀리 올라왔어요.',1,x=>`120일 평균 ${f(x[1])}달러`]]],
+ ['ma','BTC 120일선 대비',v=>sg(v,1)+'%',v=>v<0?'최근 넉 달 평균보다 낮아요. 과열은 아니지만 하락 추세예요.':v<8?'넉 달 평균 위로 올라와 있어요.':v<28?'넉 달 평균보다 꽤 높아요.':'넉 달 평균에서 너무 멀리 올라왔어요.',1,x=>`120일 평균 ${f(x[1])}달러`]]],
 ['심리',[
  ['fng','공포탐욕지수',v=>f(v),v=>v<25?'극단적 공포예요. 대부분 겁먹고 있어요.':v<45?'공포 쪽이에요.':v<56?'한쪽으로 쏠리지 않았어요.':v<76?'탐욕 쪽이에요.':'극단적 탐욕이에요. 추격 매수가 많은 때예요.']]],
 ['선물 과열',[

@@ -40,7 +40,7 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
       - name: 페이지 파일 모으기
-        run: mkdir _site && cp index.html data.json _site/
+        run: mkdir _site && cp index.html data.json manifest.json *.png _site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

@@ -157,13 +157,18 @@ def src_ff():
 
 def src_t10():
     """미국 재무부: 10년물 국채 금리."""
-    out, y = {}, datetime.now(UTC).year
+    out, y, err = {}, datetime.now(UTC).year, None
     for yr in (y - 1, y):
-        t = raw("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
-                f"{yr}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yr}&page&_format=csv", 2).decode()
-        for r in csv.DictReader(io.StringIO(t)):
-            if r.get("10 Yr"):
-                out[day(datetime.strptime(r["Date"], "%m/%d/%Y"))] = float(r["10 Yr"])
+        try:  # 새해 첫 며칠은 그해 파일이 비어 있거나 없을 수 있다
+            t = raw("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+                    f"{yr}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yr}&page&_format=csv", 2).decode()
+            for r in csv.DictReader(io.StringIO(t)):
+                if r.get("10 Yr"):
+                    out[day(datetime.strptime(r["Date"], "%m/%d/%Y"))] = float(r["10 Yr"])
+        except Exception as e:
+            err = e
+    if not out:
+        raise err or RuntimeError("자료 없음")
     return out
 
 
