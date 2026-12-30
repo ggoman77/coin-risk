@@ -99,7 +99,8 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 .box li small{grid-column:1/-1;font-size:14px;color:var(--sub)}
 .lead{padding-block:22px 18px}.lead h2{font-size:26px}.lead p{margin-top:6px}
 .key{display:flex;gap:18px;font-size:14px;font-weight:600;margin-top:4px}.key i{display:inline-block;width:18px;height:4px;vertical-align:4px;margin-right:6px}
-#pc{display:block;width:100%;height:200px;overflow:visible;margin:6px 0 10px}#pc text{font-size:13px;fill:var(--sub)}
+#pc{display:block;width:100%;height:200px;overflow:visible;margin:6px 0 10px}#pc text,#dc text{font-size:13px;fill:var(--sub)}
+#dc{display:block;width:100%;height:330px;overflow:visible;margin:14px 0 6px}
 </style>
 <div id="prices" role="tabpanel" aria-labelledby="t-prices" hidden>
 <div class="in lead"><h2 id="pt">물가를 불러오는 중이에요</h2><p id="pp"></p></div>
@@ -108,6 +109,9 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 <p class="note">빨강은 금리를 내리기 어렵게 하는 쪽, 초록은 쉽게 하는 쪽이에요.</p>
 <svg id="pc" role="img" aria-label="최근 1년 소비자물가와 생산자물가 상승률"></svg><ul id="pl"></ul></div></section>
 <section class="box"><div class="in"><h2>미국 고용</h2><p class="note">고용이 식으면 연준이 금리를 내리기 쉬워져요. 그래서 실업률이 내리면 빨강이에요.</p><ul id="jl"></ul></div></section>
+<section class="box" id="dotbox" hidden><div class="in"><h2>연준 점도표</h2><p id="ds" style="margin-top:4px"></p>
+<svg id="dc" role="img" aria-label="연준 위원들의 연말 금리 전망"></svg>
+<p class="note" id="dt"></p></div></section>
 <section class="box" id="macro"><div class="in"><h2>금리·달러·유가</h2><p class="note">돈이 들어오기 쉬운 때인지 봐요. 이 탭의 값은 위험 점수에 넣지 않아요.</p><ul id="ml"></ul></div></section>
 </div>
 <style>
@@ -253,7 +257,7 @@ function draw(){
   }else o+=`<text x="0" y="90">기록이 쌓이면 흐름이 보여요.</text>`;
   s.innerHTML=o;
 }
-function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);mac();econ();rows();draw()}
+function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);mac();econ();dots();rows();draw()}
 const fail=m=>{if(!L){$('at').textContent='';$('say').textContent=m}};
 // ---- 물가와 고용
 const mm=m=>Number(m.slice(5))+'월';
@@ -288,6 +292,34 @@ function pdraw(){
   o+=ln(A,'#d41f15')+ln(B,'var(--ink)');
   const lb=m=>Number(m.slice(2,4))+'년 '+Number(m.slice(5))+'월';
   s.innerHTML=o+`<text x="0" y="194">${lb(ms[0])}</text><text x="${R}" y="194" text-anchor="end">${lb(ms[ms.length-1])}</text>`;
+}
+// ---- 점도표
+const yl=y=>y==='long'?'장기':y+'년 말',q1=v=>(Math.round(v*1000)/1000).toFixed(1)+'%';
+function dots(){
+  const d=L?.dots,ok=Array.isArray(d?.r)&&d.r.length>0;$('dotbox').hidden=!ok;if(!ok)return;
+  const ff=L.macro?.ff?.v,now=typeof ff==='number'?ff-.125:null,skip=d.d.slice(5,7)==='12'?1:0;  // 12월이면 끝난 해는 뺀다
+  const cols=d.y.map((y,i)=>i).slice(skip),a=cols[0],y=d.y[a],m=d.med[a],tot=d.r.reduce((x,r)=>x+r.n[a],0);
+  let t='';
+  if(now!==null){
+    const k=Math.round((m-now)/.25),hi=d.r.reduce((x,r)=>x+(r.l>now+.01?r.n[a]:0),0),lo=d.r.reduce((x,r)=>x+(r.l<now-.01?r.n[a]:0),0);
+    t=`${y}년 말 중간값은 ${q1(m)}예요. `+(k>0?`0.25%p씩 ${k}번 더 올린다는 뜻이에요. ${tot}명 중 ${hi}명이 지금보다 높게 봤어요.`:k<0?`0.25%p씩 ${-k}번 내린다는 뜻이에요. ${tot}명 중 ${lo}명이 지금보다 낮게 봤어요.`:'지금 수준을 유지한다는 뜻이에요.');
+  }else t=`${y}년 말 중간값은 ${q1(m)}예요.`;
+  const pi=d.prev?.y?.indexOf(y),pm=pi>=0?d.prev.med[pi]:null;
+  if(typeof pm==='number')t+=Math.abs(pm-m)<.06?` ${Number(d.prev.d.slice(5,7))}월 전망과 같아요.`:` ${Number(d.prev.d.slice(5,7))}월에는 ${q1(pm)}였어요.`;
+  $('ds').textContent=t;
+  $('dt').textContent=`점 하나가 연준 위원 한 명의 생각이고, 빨간 선은 중간값이에요. 점선은 지금 금리예요. 약속이 아니라 전망이라 석 달마다 바뀌어요. ${md(d.d)} 회의 기준.`;
+  const s=$('dc'),Wd=s.clientWidth;if(!Wd)return;
+  const lv=d.r.filter(r=>cols.some(i=>r.n[i])).map(r=>r.l),top=Math.max(...lv,now??0)+.125,bot=Math.min(...lv,now??9)-.125,x0=40,cw=(Wd-x0)/cols.length,Y=v=>14+(top-v)/(top-bot)*262;
+  s.setAttribute('viewBox',`0 0 ${Wd} 330`);let o='';
+  for(let v=Math.ceil(bot*2)/2;v<=top;v+=.5)o+=`<line x1="${x0}" x2="${Wd}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v)+4}">${v.toFixed(1)}%</text>`;
+  if(now!==null)o+=`<line x1="${x0}" x2="${Wd}" y1="${Y(now)}" y2="${Y(now)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+  cols.forEach((i,c)=>{
+    const cx=x0+cw*(c+.5),mx=Math.max(...d.r.map(r=>r.n[i])),R=Math.min(4.6,(cw-6)/mx/2.15);
+    const my=Y(d.med[i]);o+=`<rect x="${cx-cw/2+2}" width="${cw-4}" y="${my-8}" height="16" fill="#e8251a" fill-opacity=".22"/><line x1="${cx-cw/2+2}" x2="${cx+cw/2-2}" y1="${my}" y2="${my}" stroke="#e8251a" stroke-width="2"/>`;
+    for(const r of d.r)for(let j=0;j<r.n[i];j++)o+=`<circle cx="${(cx+(j-(r.n[i]-1)/2)*R*2.15).toFixed(1)}" cy="${Y(r.l).toFixed(1)}" r="${R.toFixed(1)}" fill="var(--ink)"/>`;
+    o+=`<text x="${cx}" y="300" text-anchor="middle" style="font-size:16px;font-weight:700;fill:var(--ink)">${q1(d.med[i])}</text><text x="${cx}" y="319" text-anchor="middle">${yl(String(d.y[i])).replace(/[<>&"]/g,'')}</text>`;
+  });
+  s.innerHTML=o;
 }
 // ---- 일정: [종류, 미국 날짜, 대상 달 또는 표시]
 const D={
@@ -330,7 +362,7 @@ $('more').addEventListener('click',()=>{full=true;dates()});
 const T=['risk','prices','dates'];
 function tab(k,focus){
   for(const x of T){const on=x===k,b=$('t-'+x);$(x).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
-  if(k==='risk')draw();if(k==='prices')pdraw();
+  if(k==='risk')draw();if(k==='prices'){pdraw();dots()}
 }
 function goTab(k,focus){tab(k,focus);scrollTo(0,0);try{history.replaceState(null,'','#'+k)}catch{}}
 for(const x of T)$('t-'+x).addEventListener('click',()=>goTab(x));
@@ -338,7 +370,7 @@ $('tabs').addEventListener('keydown',e=>{const i=T.findIndex(x=>$('t-'+x).getAtt
 $('air').addEventListener('click',()=>goTab('prices'));$('next').addEventListener('click',()=>goTab('dates'));
 const fromHash=()=>{const k=location.hash.slice(1);if(T.includes(k))tab(k)};
 addEventListener('hashchange',fromHash);fromHash();dates();setInterval(dates,60000);
-const ro=new ResizeObserver(()=>{draw();if(L)pdraw()});ro.observe($('chart'));ro.observe($('pc'));
+const ro=new ResizeObserver(()=>{draw();if(L){pdraw();dots()}});ro.observe($('chart'));ro.observe($('pc'));
 async function load(){
   try{
     const r=await fetch('data.json?'+Math.floor(Date.now()/60000),{cache:'no-store'});
