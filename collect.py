@@ -207,12 +207,53 @@ def macro():
     return out
 
 
+# ---------- 물가와 고용 (점수에 넣지 않음) ----------
+# 미국 노동통계국(BLS) 계열 번호. 물가는 계절조정 전 지수로 전년 대비를 계산한다.
+BLS = {"cpi": "CUUR0000SA0", "ccpi": "CUUR0000SA0L1E", "ppi": "WPUFD4", "cppi": "WPUFD49104",
+       "ur": "LNS14000000", "nfp": "CES0000000001"}
+
+
+def econ():
+    y = datetime.now(UTC).year
+    body = json.dumps({"seriesid": list(BLS.values()), "startyear": str(y - 2), "endyear": str(y)}).encode()
+    q = urllib.request.Request("https://api.bls.gov/publicAPI/v1/timeseries/data/", data=body,
+                               headers={"Content-Type": "application/json", "User-Agent": "coin-risk (github.com/ggoman77/coin-risk)"})
+    d = json.loads(urllib.request.urlopen(q, timeout=40).read())
+    if d.get("status") != "REQUEST_SUCCEEDED":
+        raise RuntimeError(str(d.get("message"))[:120])
+    raw_ = {}
+    for x in d["Results"]["series"]:
+        t = {}
+        for p in x["data"]:
+            try:
+                t[f"{p['year']}-{int(p['period'][1:]):02d}"] = float(p["value"])
+            except ValueError:  # 발표되지 않은 달은 '-'
+                pass
+        raw_[x["seriesID"]] = t
+    ago = lambda m, n: (lambda k: f"{k // 12}-{k % 12 + 1:02d}")(int(m[:4]) * 12 + int(m[5:]) - 1 - n)
+    out = {}
+    for k, sid in BLS.items():
+        t = raw_[sid]
+        if k in ("cpi", "ccpi", "ppi", "cppi"):
+            t = {m: round((v / t[ago(m, 12)] - 1) * 100, 1) for m, v in t.items() if ago(m, 12) in t}
+        elif k == "nfp":
+            t = {m: round(v - t[ago(m, 1)]) for m, v in t.items() if ago(m, 1) in t}  # 천 명
+        ms = sorted(t)
+        if len(ms) < 2:
+            raise RuntimeError(k + " 자료 부족")
+        a = ms[-1]
+        out[k] = {"m": a, "v": t[a], "pm": ms[-2], "p": t[ms[-2]]}
+        if k in ("cpi", "ppi"):
+            out[k]["h"] = [[q, t.get(q)] for q in (ago(a, i) for i in range(12, -1, -1))]
+    return out
+
+
 def macro_shared():
-    """예약 작업용: 깃허브가 모아 둔 거시 값을 그대로 쓴다."""
+    """예약 작업용: 깃허브가 모아 둔 거시·물가 값을 그대로 쓴다."""
     x = js("https://raw.githubusercontent.com/ggoman77/coin-risk/main/data.json")["latest"]
     if time.time() - x["t"] > 3 * 86400 or not x.get("macro"):
         raise RuntimeError("깃허브 거시 값이 오래됨")
-    return x["macro"]
+    return x["macro"], x.get("econ")
 
 
 def wind(m):
@@ -445,13 +486,18 @@ def main():
     I = snapshot(S, d, etf, True)
     s = {k: x.get("s") for k, x in I.items()}
     score, n = total(s)
-    mac = (safe("macro", macro_shared) if task else macro()) or {k: {"v": None} for k in MACRO}
+    if task:
+        mac, eco = safe("macro", macro_shared) or (None, None)
+    else:
+        mac, eco = macro(), safe("econ", econ)
+    mac = mac or {k: {"v": None} for k in MACRO}
+    eco = eco or prev.get("econ")  # 한 달에 한 번 나오는 자료라 직전 값을 달 이름과 함께 유지
     latest = {"t": t, "score": score, "n": n, "ind": I, "etf": etf, "macro": mac, "wind": wind(mac),
-              "ethbtc": safe("ethbtc", ethbtc),
+              "econ": eco, "ethbtc": safe("ethbtc", ethbtc),
               "day": compare(hist, t, s, 24, 14), "week": compare(hist, t, s, 168, 26)}
     entry = {"t": t, "score": score, "n": n, "s": s}
     print("점수", score, "| 확인된 지표", n, "/", len(WEIGHT), "| 거시", latest["wind"])
-    for k, x in {**I, **mac, "ethbtc": latest["ethbtc"]}.items():
+    for k, x in {**I, **mac, **(eco or {}), "ethbtc": latest["ethbtc"]}.items():
         print(f"  {k:6} {x}")
     for k, e in ERR.items():
         print(f"::warning title=가져오지 못함::{k}: {e}")
