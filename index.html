@@ -20,7 +20,12 @@ h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.25;font-weight:700}
 </head>
 <body>
 <style>
-header{background:#0b0d0e;color:#fff;padding:18px 0 24px}
+#top{background:#0b0d0e;color:#fff;padding-top:14px;position:sticky;top:0;z-index:5}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px}
+#tabs button{font:inherit;font-weight:600;color:#b4bdc3;background:none;border:0;border-bottom:3px solid #333b40;min-height:46px;padding:0 4px;cursor:pointer}
+#tabs button[aria-selected=true]{color:#fff;border-color:#fff}#tabs button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.go{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;width:100%}
+header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 .bar{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .bar h1{font-size:17px;font-weight:600}.bar time{font-size:13px;color:#b4bdc3;text-align:right}
 .read{display:flex;align-items:flex-end;gap:16px;margin:16px 0 8px}
@@ -33,17 +38,25 @@ header{background:#0b0d0e;color:#fff;padding:18px 0 24px}
 .scale .b i{height:16px}.scale .b span{font-size:13px;color:#b4bdc3;padding-top:4px;font-style:normal}
 #pin{position:absolute;top:-30px;transform:translateX(-50%);font-size:14px;font-weight:700;white-space:nowrap;text-align:center}
 #pin::after{content:"";display:block;width:4px;height:26px;background:#fff;margin:0 auto}
-#air{margin-top:10px;padding-top:10px;border-top:1px solid #333b40;font-size:16px;color:#d7dde1}
+#air{display:block;margin-top:10px;padding-top:10px;border-top:1px solid #333b40;font-size:16px;color:#d7dde1}
 #old{background:var(--r);color:#fff;padding:12px 0;font-weight:500}
 </style>
-<header><div class="in">
+<div id="top"><div class="in">
   <div class="bar"><h1>코인 시장 위험도</h1><time id="at">불러오는 중</time></div>
+  <div id="tabs" role="tablist" aria-label="보기">
+    <button role="tab" id="t-risk" aria-controls="risk" aria-selected="true">위험도</button>
+    <button role="tab" id="t-prices" aria-controls="prices" aria-selected="false" tabindex="-1">물가·금리</button>
+    <button role="tab" id="t-dates" aria-controls="dates" aria-selected="false" tabindex="-1">일정</button>
+  </div>
+</div></div>
+<div id="risk" role="tabpanel" aria-labelledby="t-risk">
+<header><div class="in">
   <div class="read"><div id="score">–</div><div id="band"></div></div>
   <div class="scale" aria-hidden="true"><div id="pin" hidden>지금</div>
     <div class="b"><i style="background:var(--g)"></i><i style="background:#8d989f"></i><i style="background:var(--y)"></i><i style="background:var(--r)"></i>
     <span>0 저위험</span><span>30 보통</span><span>60 주의</span><span>80 과열</span></div></div>
   <p id="say">최신 값을 불러오고 있어요.</p>
-  <p id="air" hidden></p>
+  <button id="air" class="go" hidden></button>
 </div></header>
 <div id="old" role="status" hidden><div class="in"></div></div>
 
@@ -57,14 +70,10 @@ header{background:#0b0d0e;color:#fff;padding:18px 0 24px}
 </style>
 <section class="cmp" aria-label="점수 비교"><div id="cd"></div><div id="cw"></div></section>
 <style>
-#macro{background:var(--panel);border-top:1px solid var(--line);padding:20px 0 6px}
-#macro .note{font-size:14px;color:var(--sub);margin:4px 0 8px}
-#macro ul{list-style:none;margin:0;padding:0}
-#macro li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-top:1px solid var(--line);padding:11px 0}
-#macro li b{font-weight:600}#macro li strong{font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
-#macro li small{grid-column:1/-1;font-size:14px;color:var(--sub)}
+#next{display:block;background:var(--panel);border-top:1px solid var(--line);padding:14px 0}
+#next span{font-size:14px;color:var(--sub)}#next b{display:block;font-weight:600}
 </style>
-<section id="macro"><div class="in"><h2>거시 환경</h2><p class="note">돈이 들어오기 쉬운 때인지 봐요. 위험 점수에는 넣지 않아요.</p><ul id="ml"></ul></div></section>
+<button id="next" class="go" hidden><div class="in"></div></button>
 <section id="trend"><div class="in"><h2>점수 흐름</h2><svg id="chart" role="img" aria-label="위험 점수 변화 그래프"></svg></div></section>
 
 <style>
@@ -80,6 +89,42 @@ header{background:#0b0d0e;color:#fff;padding:18px 0 24px}
 </style>
 <main id="list"></main>
 
+</div>
+<style>
+.box{background:var(--panel);margin-bottom:22px;padding:20px 0 6px}
+.box .note{font-size:14px;color:var(--sub);margin:4px 0 8px}
+.box ul{list-style:none;margin:0;padding:0}
+.box li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-top:1px solid var(--line);padding:11px 0}
+.box li b{font-weight:600}.box li strong{font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.box li small{grid-column:1/-1;font-size:14px;color:var(--sub)}
+.lead{padding-block:22px 18px}.lead h2{font-size:26px}.lead p{margin-top:6px}
+.key{display:flex;gap:18px;font-size:14px;font-weight:600;margin-top:4px}.key i{display:inline-block;width:18px;height:4px;vertical-align:4px;margin-right:6px}
+#pc{display:block;width:100%;height:200px;overflow:visible;margin:6px 0 10px}#pc text{font-size:13px;fill:var(--sub)}
+</style>
+<div id="prices" role="tabpanel" aria-labelledby="t-prices" hidden>
+<div class="in lead"><h2 id="pt">물가를 불러오는 중이에요</h2><p id="pp"></p></div>
+<section class="box"><div class="in"><h2>미국 물가 (1년 전 대비)</h2>
+<div class="key"><span><i style="background:#d41f15"></i>소비자(CPI)</span><span><i style="background:var(--ink)"></i>생산자(PPI)</span></div>
+<p class="note">빨강은 금리를 내리기 어렵게 하는 쪽, 초록은 쉽게 하는 쪽이에요.</p>
+<svg id="pc" role="img" aria-label="최근 1년 소비자물가와 생산자물가 상승률"></svg><ul id="pl"></ul></div></section>
+<section class="box"><div class="in"><h2>미국 고용</h2><p class="note">고용이 식으면 연준이 금리를 내리기 쉬워져요. 그래서 실업률이 내리면 빨강이에요.</p><ul id="jl"></ul></div></section>
+<section class="box" id="macro"><div class="in"><h2>금리·달러·유가</h2><p class="note">돈이 들어오기 쉬운 때인지 봐요. 이 탭의 값은 위험 점수에 넣지 않아요.</p><ul id="ml"></ul></div></section>
+</div>
+<style>
+#dates .big{background:var(--panel);padding:22px 0}#dd{font-size:clamp(64px,22vw,104px);line-height:.9;font-weight:700;letter-spacing:-.04em}
+#dn{font-size:22px;line-height:1.3;font-weight:700;margin-top:10px}#dw{color:var(--sub);margin-top:2px}
+.mon{padding-block:22px 8px;font-size:19px}
+.ev{background:var(--panel);border-top:1px solid var(--line);padding:12px 0}.ev .in{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:0 12px}
+.ev time{font-weight:700;font-variant-numeric:tabular-nums}.ev time small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
+.ev b{font-weight:600}.ev p{font-size:14px;color:var(--sub)}.ev .left{font-size:14px;color:var(--sub);white-space:nowrap}
+.ev.fed{background:#0b0d0e;color:#fff}.ev.fed p,.ev.fed small,.ev.fed .left{color:#c3cbd1}
+#more{display:block;width:calc(100% - 36px);max-width:724px;margin:18px auto 0;min-height:48px;font:inherit;font-weight:600;color:var(--ink);background:none;border:1px solid var(--sub);cursor:pointer}
+</style>
+<div id="dates" role="tabpanel" aria-labelledby="t-dates" hidden>
+<div class="big"><div class="in"><div id="dd">–</div><div id="dn"></div><div id="dw"></div></div></div>
+<div id="dl"></div><button id="more">나머지 일정 모두 보기</button>
+<p class="in" style="font-size:14px;color:var(--sub);margin-top:18px">모두 한국 시간이에요. 미국 노동통계국, 경제분석국, 연준의 2027년 일정 기준이고, 연준 회의는 잠정 일정이라 바뀔 수 있어요.</p>
+</div>
 <style>
 footer{margin-top:34px;background:#0b0d0e;color:#d7dde1;padding:26px 0 40px;font-size:15px}
 footer h2{color:#fff;font-size:19px;margin-bottom:8px}footer p+p{margin-top:10px}
@@ -89,7 +134,7 @@ footer h2{color:#fff;font-size:19px;margin-bottom:8px}footer p+p{margin-top:10px
   <p>14개 지표를 각각 0~100점으로 바꾼 뒤 비중대로 평균냈어요. 가격 위치 31, 선물 18, 심리 14, 자금 흐름 14, 알트 14, 국내 9예요.</p>
   <p>지표 색은 40점 미만이 초록, 40~70점이 노랑, 70점 이상이 빨강이에요.</p>
   <p>낮은 점수는 “과열이 아니다”라는 뜻이지 “안전하다”나 “바닥이다”라는 뜻이 아니에요. 낮은 상태에서도 가격은 더 내려갈 수 있어요.</p>
-  <p>거시 환경은 높은지 낮은지가 아니라 오르는 중인지 내리는 중인지로 봐요. 순풍이 역풍보다 두 개 이상 많으면 순풍, 반대면 역풍이에요.</p>
+  <p>물가·금리와 일정 탭은 참고용이고 점수에 넣지 않아요. 거시 환경은 높은지 낮은지가 아니라 오르는 중인지 내리는 중인지로 봐요. 순풍이 역풍보다 두 개 이상 많으면 순풍, 반대면 역풍이에요.</p>
   <p>값을 못 가져온 지표는 “확인 안 됨”으로 두고 점수에서 빼요. 확인된 지표의 비중이 60%보다 작으면 점수를 내지 않아요.</p>
   <p>값은 하루 여섯 번쯤 자동으로 모아요. 실시간 시세가 아니에요.</p>
   <p>기준점은 과거 고점과 저점을 참고해 정한 값이라 앞으로도 맞는다는 보장은 없어요. 투자 권유가 아니에요.</p>
@@ -172,8 +217,8 @@ function mac(){
   for(const [k,name,val,say] of M){const m=L.macro?.[k],ok=typeof m?.v==='number'&&V[m.w];
     ok?add(name,val(m),say(m)+` · ${md(m.d)} 기준`,V[m.w]):add(name,'확인 안 됨','이번에는 값을 가져오지 못했어요.')}
   const p=L.pmi;
-  if(typeof p?.v==='number')add('미국 제조업 PMI',f(p.v,1),`${Number(String(p.m).slice(5))}월분. 50보다 ${p.v>=50?'높아 경기가 확장 중이에요.':'낮아 경기가 위축 중이에요.'}`+(typeof p.no==='number'?` 신규 주문 ${f(p.no,1)}`:'')+(typeof p.px==='number'?`, 가격 ${f(p.px,1)}`:''),['참고','n']);
-  const a={tail:'거시 환경은 순풍이에요. 돈이 들어오기 쉬워지는 쪽이에요.',head:'거시 환경은 역풍이에요. 돈이 들어오기 어려워지는 쪽이에요.',mixed:'거시 환경은 엇갈려요. 뚜렷한 순풍도 역풍도 아니에요.'}[L.wind];
+  if(p&&typeof p?.v==='number')add('미국 제조업 PMI',f(p.v,1),`${Number(String(p.m).slice(5))}월분. 50보다 ${p.v>=50?'높아 경기가 확장 중이에요.':'낮아 경기가 위축 중이에요.'}`+(typeof p.no==='number'?` 신규 주문 ${f(p.no,1)}`:'')+(typeof p.px==='number'?`, 가격 ${f(p.px,1)}`:''),['참고','n']);
+  const a={tail:'거시 환경은 순풍이에요. 돈이 들어오기 쉬워지는 쪽이에요. 자세히 ›',head:'거시 환경은 역풍이에요. 돈이 들어오기 어려워지는 쪽이에요. 자세히 ›',mixed:'거시 환경은 엇갈려요. 뚜렷한 순풍도 역풍도 아니에요. 자세히 ›'}[L.wind];
   $('air').hidden=!L.macro;$('air').textContent=a||'거시 환경은 이번에 확인하지 못했어요.';
 }
 function cmp(id,label,c){
@@ -208,9 +253,92 @@ function draw(){
   }else o+=`<text x="0" y="90">기록이 쌓이면 흐름이 보여요.</text>`;
   s.innerHTML=o;
 }
-function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);mac();rows();draw()}
+function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);mac();econ();rows();draw()}
 const fail=m=>{if(!L){$('at').textContent='';$('say').textContent=m}};
-const ro=new ResizeObserver(draw);ro.observe($('chart'));
+// ---- 물가와 고용
+const mm=m=>Number(m.slice(5))+'월';
+function econ(){
+  const E=L.econ,pl=$('pl'),jl=$('jl');pl.textContent='';jl.textContent='';
+  const add=(u,name,e,val,line,d,bad)=>{const li=el('li'),b=el('b','',name),ok=typeof e?.v==='number'&&typeof e.p==='number';
+    if(ok){const c=Math.round((e.v-e.p)*10)/10,up=c>0;b.append(el('span','tag '+(c===0?'n':up===bad?'r':'g'),c===0?'그대로':up?'오름':'내림'))}
+    li.append(b,el('strong','',ok?val(e.v):'확인 안 됨'),el('small','',ok?`${mm(e.m)}분. ${mm(e.pm)}에는 ${val(e.p)}. ${line}`:'이번에는 값을 가져오지 못했어요.'));u.append(li)};
+  const pc=v=>f(v,1)+'%',k=v=>(v>0?'+':v<0?'-':'')+f(Math.abs(v)/10,1)+'만 명';
+  add(pl,'소비자물가 (CPI)',E?.cpi,pc,'소비자가 사는 물건과 서비스 값이에요.',1,true);
+  add(pl,'근원 소비자물가',E?.ccpi,pc,'값이 출렁이는 식품과 에너지를 뺐어요.',1,true);
+  add(pl,'생산자물가 (PPI)',E?.ppi,pc,'기업이 받는 값이라 소비자물가보다 먼저 움직이기도 해요.',1,true);
+  add(pl,'근원 생산자물가',E?.cppi,pc,'식품과 에너지를 뺀 생산자물가예요.',1,true);
+  add(jl,'실업률',E?.ur,pc,'오르면 경기가 식는다는 뜻이에요.',1,false);
+  add(jl,'늘어난 일자리',E?.nfp,k,'한 달 동안 늘거나 줄어든 일자리 수예요.',1,true);
+  const c=E?.cpi,o=E?.ccpi;
+  if(typeof c?.v==='number'&&typeof o?.v==='number'){
+    const hot=o.v>o.p;
+    $('pt').textContent=c.v>=3?'물가가 아직 높아요':c.v>=2.3?'물가가 목표보다 조금 높아요':'물가가 목표 근처예요';
+    $('pp').textContent=`${mm(c.m)} 소비자물가는 1년 전보다 ${pc(c.v)} 올랐어요. 연준 목표는 2%예요(PCE 물가 기준). `+(hot?`근원 물가는 ${pc(o.p)}에서 ${pc(o.v)}로 올라서 금리를 내리기 어려워요.`:o.v<o.p?`근원 물가는 ${pc(o.p)}에서 ${pc(o.v)}로 내려왔어요.`:'근원 물가는 그대로예요.');
+  }else{$('pt').textContent='물가를 확인하지 못했어요';$('pp').textContent=''}
+  pdraw();
+}
+function pdraw(){
+  const s=$('pc'),W=s.clientWidth,a=L?.econ?.cpi?.h,b=L?.econ?.ppi?.h;if(!W||!a||!b)return;
+  const ms=[...new Set([...a,...b].map(x=>x[0]))].sort().slice(-13),A=new Map(a),B=new Map(b),all=[...a,...b].map(x=>x[1]).filter(v=>typeof v==='number');
+  const hi=Math.ceil(Math.max(...all,3)),lo=Math.min(0,Math.floor(Math.min(...all))),R=W-46,X=i=>i/(ms.length-1)*R,Y=v=>172-(v-lo)/(hi-lo)*160;
+  s.setAttribute('viewBox',`0 0 ${W} 200`);
+  let o=`<line x1="0" x2="${R}" y1="${Y(lo)}" y2="${Y(lo)}" stroke="var(--line)"/><line x1="0" x2="${R}" y1="${Y(2)}" y2="${Y(2)}" stroke="#1f9d5b" stroke-width="1.5" stroke-dasharray="2 5"/><text x="0" y="${Y(2)+16}">목표 2%</text>`;
+  const ln=(M,c)=>{const q=ms.map((m,i)=>[i,M.get(m)]).filter(x=>typeof x[1]==='number'),z=q[q.length-1];
+    return `<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" points="${q.map(x=>X(x[0]).toFixed(1)+','+Y(x[1]).toFixed(1)).join(' ')}"/><circle cx="${X(z[0])}" cy="${Y(z[1])}" r="5" fill="${c}"/><text x="${X(z[0])+10}" y="${Y(z[1])+5}" style="font-weight:700;fill:var(--ink)">${Number(z[1]).toFixed(1)}</text>`};
+  o+=ln(A,'#d41f15')+ln(B,'var(--ink)');
+  const lb=m=>Number(m.slice(2,4))+'년 '+Number(m.slice(5))+'월';
+  s.innerHTML=o+`<text x="0" y="194">${lb(ms[0])}</text><text x="${R}" y="194" text-anchor="end">${lb(ms[ms.length-1])}</text>`;
+}
+// ---- 일정: [종류, 미국 날짜, 대상 달 또는 표시]
+const D={
+ cpi:['0113 12','0211 1','0310 2','0413 3','0512 4','0610 5','0714 6','0811 7','0914 8','1014 9','1110 10','1210 11'],
+ ppi:['0114 12','0212 1','0312 2','0414 3','0513 4','0611 5','0715 6','0810 7','0910 8','1015 9','1112 10','1215 11'],
+ job:['0108 12','0205 1','0305 2','0402 3','0507 4','0604 5','0702 6','0806 7','0903 8','1008 9','1105 10','1203 11'],
+ pce:['0128 12','0225 1','0331 2','0429 3','0527 4','0625 5','0729 6','0825 7','0930 8','1028 9','1124 10','1222 11'],
+ fed:['0127','0317 s','0428','0609 s','0728','0915 s','1027 x','1117 s']
+};
+const K={cpi:['소비자물가 (CPI)','예상보다 높으면 금리 인상 걱정이 커져요.'],ppi:['생산자물가 (PPI)','소비자물가의 앞날을 가늠해요.'],job:['고용보고서','실업률과 일자리 수가 나와요.'],pce:['개인소비지출 물가 (PCE)','연준이 목표로 삼는 물가예요.']};
+const EV=[{k:'min',t:Date.UTC(2026,11,30,19),n:'연준 12월 회의 의사록',x:'12월에 금리를 올린 이유가 나와요.'}];
+for(const k in D)for(const e of D[k]){
+  const [d,x]=e.split(' '),mo=+d.slice(0,2),da=+d.slice(2),dst=(mo>3||mo===3&&da>=14)&&(mo<11||mo===11&&da<7);
+  const t=Date.UTC(2027,mo-1,da,(k==='fed'?18:12)+(dst?0:1),k==='fed'?0:30);
+  EV.push(k==='fed'?{k:x==='x'?'min':'fed',t,n:x==='x'?'연준 전략 회의':'연준 금리 결정 (FOMC)',x:x==='x'?'이번 회의에서는 금리를 정하지 않아요.':x==='s'?'앞으로의 금리 전망(점도표)도 함께 나와요.':'30분 뒤 기자회견이 있어요.'}:{k,t,n:K[k][0],x:`${x}월분. ${K[k][1]}`});
+}
+EV.sort((a,b)=>a.t-b.t);
+const kd=(t,o)=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',...o}).format(t),dayNo=t=>Math.floor((t+324e5)/864e5);
+const dleft=t=>{const n=dayNo(t)-dayNo(Date.now());return n<=0?'오늘':'D-'+n};
+const hm=t=>kd(t,{hour:'numeric',minute:'2-digit'}),dm=t=>kd(t,{month:'long',day:'numeric',weekday:'short'});
+let full=false;
+function dates(){
+  const up=EV.filter(e=>e.t>Date.now()-18e5),n=up[0],box=$('dl');box.textContent='';
+  $('next').hidden=!n;
+  if(!n){$('dd').textContent='–';$('dn').textContent='등록된 일정이 끝났어요';$('dw').textContent='새해 일정을 추가해야 해요.';$('more').hidden=true;return}
+  $('dd').textContent=dleft(n.t);$('dn').textContent=n.n;$('dw').textContent=`${dm(n.t)} ${hm(n.t)}. ${n.x}`;
+  const q=$('next').firstElementChild,fd=up.find(e=>e.k==='fed');q.textContent='';
+  q.append(el('span','','다음 일정'),el('b','',`${dleft(n.t)} ${n.n}, ${dm(n.t)} ${hm(n.t)} ›`));
+  if(fd&&fd!==n)q.append(el('span','',`연준 금리 결정은 ${dleft(fd.t)}, ${dm(fd.t)}`));
+  let last='';const lim=Date.now()+75*864e5,show=full?up:up.filter(e=>e.t<lim);
+  for(const e of show){
+    const mo=kd(e.t,{year:'numeric',month:'long'});if(mo!==last){last=mo;box.append(el('h2','in mon',mo))}
+    const r=el('div','ev'+(e.k==='fed'?' fed':'')),w=el('div','in'),t=el('time','',kd(e.t,{day:'numeric',weekday:'short'})),c=el('div');
+    t.append(el('small','',hm(e.t)));c.append(el('b','',e.n),el('p','',e.x));w.append(t,c,el('span','left',dleft(e.t)));r.append(w);box.append(r);
+  }
+  $('more').hidden=full||show.length===up.length;
+}
+$('more').addEventListener('click',()=>{full=true;dates()});
+// ---- 탭
+const T=['risk','prices','dates'];
+function tab(k,focus){
+  for(const x of T){const on=x===k,b=$('t-'+x);$(x).hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(on&&focus)b.focus()}
+  if(k==='risk')draw();if(k==='prices')pdraw();
+}
+function goTab(k,focus){tab(k,focus);scrollTo(0,0);try{history.replaceState(null,'','#'+k)}catch{}}
+for(const x of T)$('t-'+x).addEventListener('click',()=>goTab(x));
+$('tabs').addEventListener('keydown',e=>{const i=T.findIndex(x=>$('t-'+x).getAttribute('aria-selected')==='true'),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();goTab(T[(i+d+3)%3],true)}});
+$('air').addEventListener('click',()=>goTab('prices'));$('next').addEventListener('click',()=>goTab('dates'));
+const fromHash=()=>{const k=location.hash.slice(1);if(T.includes(k))tab(k)};
+addEventListener('hashchange',fromHash);fromHash();dates();setInterval(dates,60000);
+const ro=new ResizeObserver(()=>{draw();if(L)pdraw()});ro.observe($('chart'));ro.observe($('pc'));
 async function load(){
   try{
     const r=await fetch('data.json?'+Math.floor(Date.now()/60000),{cache:'no-store'});

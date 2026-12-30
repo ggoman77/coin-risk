@@ -9,6 +9,8 @@
 - 값을 못 가져온 지표는 "확인 안 됨"으로 표시하고 점수에서 뺍니다.
 - 투자 권유가 아닙니다.
 
+탭은 위험도, 물가·금리, 일정 세 개입니다. 일정은 `index.html`의 `D`에 2027년 분이 들어 있어 해마다 새로 넣어야 합니다.
+
 ## 구성
 
 | 파일 | 역할 |
@@ -21,4 +23,4 @@
 
 ## 데이터 출처
 
-Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, 뉴욕 연은, 미국 재무부, 유럽중앙은행, EIA
+Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, 미국 노동통계국, 뉴욕 연은, 미국 재무부, 유럽중앙은행, EIA
