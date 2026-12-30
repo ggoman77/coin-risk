@@ -613,6 +613,9 @@ def main():
     else:  # 깃허브: 직접 확인해 저장소에 넣어 둔 값
         own = lambda f: safe(f, lambda: load(os.path.join(here, f), None))
         pmi, news = own("pmi.json"), own("war.json")
+        fed = own("fed.json") if os.path.exists(os.path.join(here, "fed.json")) else None
+        if fed and t - fed["t"] < 10 * 86400:  # 연준 의사록 요약은 열흘만 보여준다
+            latest["fed"] = fed
     if pmi and isinstance(pmi.get("v"), (int, float)):
         latest["pmi"] = pmi
     if news and t - news["t"] < 3 * 86400:  # 사흘 지난 소식은 뺀다

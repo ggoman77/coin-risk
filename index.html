@@ -83,10 +83,10 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 #kg div{background:var(--panel);padding:12px 10px 12px 0}#kg div:nth-child(even){padding-left:14px}
 #kg h3{font-size:15px;font-weight:600}#kg b{display:block;font-size:25px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}
 #kg small{display:block;font-size:13px;line-height:1.4;color:var(--sub)}
-#wn{margin-top:12px;font-size:15px}#wn small{display:block;font-size:13px;color:var(--sub);margin-top:3px}#wn a{color:inherit}
+.nw{margin-top:12px;font-size:15px}.nw small{display:block;font-size:13px;color:var(--sub);margin-top:3px}.nw a{color:inherit}
 @media(min-width:640px){#kg{grid-template-columns:repeat(4,minmax(0,1fr))}#kg div+div{padding-left:14px}}
 </style>
-<section id="k4"><div class="in"><h2>핵심 4가지</h2><div id="kg"></div><div id="wn" hidden></div></div></section>
+<section id="k4"><div class="in"><h2>핵심 4가지</h2><div id="kg"></div><div id="wn" class="nw" hidden></div><div id="fn" class="nw" hidden></div></div></section>
 <style>
 #next{display:block;background:var(--panel);border-top:1px solid var(--line);padding:14px 0}
 #next span{font-size:14px;color:var(--sub)}#next b{display:block;font-weight:600}
@@ -332,12 +332,14 @@ function keys(){
   add('금리',k.rate,ok('ff')?f(m.ff.v,2)+'%':no,o?`${kd(o.t*1000,{month:'long'})} 인상 확률 ${f(o.up)}%`:'');
   add('유가',k.oil,ok('oil')?f(m.oil.v,1)+'달러':no,ok('oil')?`WTI, 한 달 ${sgn(m.oil.c,1,'%')}`:'');
   add('달러',k.usd,ok('usd')?f(m.usd.v,1):no,ok('usd')?`달러지수, 한 달 ${sgn(m.usd.c,1,'%')}`:'');
-  const n=L.war,w=$('wn'),fresh=n&&typeof n.line==='string'&&Date.now()/1000-n.t<3*86400;w.hidden=!fresh;w.textContent='';
-  if(fresh){
-    const T={worse:['악화','r'],same:['그대로','n'],better:['완화','g']}[n.s],p=el('div','','전쟁 소식');p.style.fontWeight=600;if(T)p.append(el('span','tag '+T[1],T[0]));
-    const s=el('small','',when(n.t)+' 확인');for(const x of Array.isArray(n.src)?n.src.slice(0,3):[])if(String(x.u).startsWith('https://')){const a=el('a','',x.n);a.href=x.u;a.target='_blank';a.rel='noopener';s.append(' · ',a)}
-    w.append(p,el('div','',n.line),s);
-  }
+  news($('wn'),L.war,'전쟁 소식',3,{worse:['악화','r'],same:['그대로','n'],better:['완화','g']});
+  news($('fn'),L.fed,L.fed?.title||'연준 소식',10,{hawk:['인상 쪽','r'],mixed:['엇갈림','n'],dove:['인하 쪽','g']});
+}
+function news(w,n,title,days,T){
+  const fresh=n&&typeof n.line==='string'&&Date.now()/1000-n.t<days*86400;w.hidden=!fresh;w.textContent='';if(!fresh)return;
+  const p=el('div','',title),g=T[n.s];p.style.fontWeight=600;if(g)p.append(el('span','tag '+g[1],g[0]));
+  const s=el('small','',when(n.t)+' 확인');for(const x of Array.isArray(n.src)?n.src.slice(0,3):[])if(String(x.u).startsWith('https://')){const a=el('a','',x.n);a.href=x.u;a.target='_blank';a.rel='noopener';s.append(' · ',a)}
+  w.append(p,el('div','',n.line),s);
 }
 // ---- 금리 결정 확률
 function odds(){
