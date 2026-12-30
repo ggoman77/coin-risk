@@ -1,19 +1,19 @@
 {
- "t": 1798608142,
- "s": "worse",
- "line": "미국이 28일 쿠바 아바나의 군사시설을 공습했어요. 호르무즈 쪽에서는 유조선 공격이 이어지고, 이란은 봉쇄와 제재가 풀리기 전에는 미국과 협상하지 않겠다고 해요.",
+ "t": 1798666928,
+ "s": "same",
+ "line": "쿠바 공습 뒤 미국과 쿠바의 긴장이 이어지고, 호르무즈에서는 30일에도 유조선이 공격받았어요. 우크라이나에서는 48시간 새해 휴전이 시작됐어요.",
  "src": [
   {
-   "n": "NBC",
-   "u": "https://www.nbcnews.com/world/latin-america/us-launches-military-strike-cuba-rcna616710"
+   "n": "SBS",
+   "u": "https://news.sbs.co.kr/english/article.do?news_id=N1008917408"
   },
   {
-   "n": "Business Recorder(로이터)",
-   "u": "https://www.brecorder.com/news/40455779/oil-prices-steady-though-hormuz-tanker-attacks-revive-some-supply-concerns"
+   "n": "걸프뉴스",
+   "u": "https://gulfnews.com/world/mena/us-iran-war-what-uae-residents-need-to-know-today-dec-30-2026-as-tanker-attacks-spread-1.500800225"
   },
   {
-   "n": "OilPrice.com",
-   "u": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Rise-as-Fresh-Tanker-Attacks-Rock-the-Strait-of-Hormuz.html"
+   "n": "타스",
+   "u": "https://tass.com/politics/2243753"
   }
  ]
 }
