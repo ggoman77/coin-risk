@@ -41,6 +41,11 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 #pin{position:absolute;top:-30px;transform:translateX(-50%);font-size:14px;font-weight:700;white-space:nowrap;text-align:center}
 #pin::after{content:"";display:block;width:4px;height:26px;background:#fff;margin:0 auto}
 #air{display:block;margin-top:10px;padding-top:10px;border-top:1px solid #333b40;font-size:16px;color:#d7dde1}
+#inst,.ib{display:block;width:100%;min-height:48px;margin-top:16px;padding:10px;border:0;border-radius:6px;background:#fff;color:#0b0d0e;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+#idlg{width:min(400px,calc(100vw - 36px));border:0;border-radius:10px;padding:22px 20px 14px;background:var(--panel);color:var(--ink)}#idlg::backdrop{background:#0b0d0ecc}
+#idlg p{margin-top:8px;color:var(--sub)}#idlg ol{margin:14px 0 0;padding-left:22px}#idlg li{margin-top:6px}
+#idlg .ib{background:var(--ink);color:var(--panel)}#ix{display:block;width:100%;min-height:46px;margin-top:10px;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+#inst:focus-visible,#idlg :focus-visible{outline:2px solid #2f7fd6;outline-offset:2px}
 #old{background:var(--r);color:#fff;padding:12px 0;font-weight:500}
 </style>
 <div id="top"><div class="in">
@@ -59,6 +64,7 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
     <span>0 저위험</span><span>30 보통</span><span>60 주의</span><span>80 과열</span></div></div>
   <p id="say">최신 값을 불러오고 있어요.</p>
   <button id="air" class="go" hidden></button>
+<button id="inst" type="button" hidden>앱으로 설치하기</button>
 </div></header>
 <div id="old" role="status" hidden><div class="in"></div></div>
 
@@ -438,6 +444,50 @@ async function load(){
 load();
 document.addEventListener('visibilitychange',()=>document.hidden||load());
 setInterval(load,600000);
+}
+</script>
+<dialog id="idlg" aria-labelledby="ih"><h2 id="ih"></h2><p id="ip"></p><a id="ia" class="ib" hidden></a><button id="igo" class="ib" type="button" hidden>설치하기</button><ol id="il"></ol><p id="ie"></p><button id="ix" type="button">닫기</button></dialog>
+<script>
+{
+  const $=i=>document.getElementById(i),ua=navigator.userAgent,url='https://ggoman77.github.io/coin-risk/?install=1';
+  const ios=/iPhone|iPad|iPod/.test(ua),and=/Android/.test(ua),kakao=/KAKAOTALK/i.test(ua);
+  const inapp=kakao||/NAVER\(inapp|Instagram|FBA[NV]|\bLine\/|DaumApps|; wv\)/i.test(ua),samsung=/SamsungBrowser/.test(ua);
+  const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const chromeLink='intent://'+url.slice(8)+'#Intent;scheme=https;package=com.android.chrome;end';
+  let ev=null,timer=0;
+  const btn=on=>{$('inst').hidden=!on||alone};
+  btn(ios||and);
+  navigator.getInstalledRelatedApps?.().then(a=>{if(a.length&&!inapp)btn(false)}).catch(()=>{});
+  function guide(){
+    let t='홈 화면에 추가하기',p='',s=[],e='';
+    $('ia').hidden=true;$('igo').hidden=!ev;
+    if(inapp){
+      t='인터넷 앱에서 열어 주세요';p=(kakao?'카카오톡':'이 앱')+' 안에서는 설치할 수 없어요.';
+      if(and){$('ia').hidden=false;$('ia').href=chromeLink;$('ia').textContent='크롬으로 열기'}
+      s=kakao?(ios?['아래쪽 공유 버튼을 눌러요','Safari를 골라요','열린 화면에서 “앱으로 설치하기”를 눌러요']:['안 열리면 오른쪽 아래 점 세 개(⋮)를 눌러요','“다른 브라우저로 열기”를 눌러요','열린 화면에서 “앱으로 설치하기”를 눌러요']):['메뉴에서 “다른 브라우저로 열기”를 눌러요','열린 화면에서 “앱으로 설치하기”를 눌러요'];
+    }else if(ev){t='홈 화면에 설치할까요?';p='설치하면 아이콘을 눌러 바로 볼 수 있어요.'}
+    else{
+      s=ios?['공유 버튼(네모에 위쪽 화살표)을 눌러요','“홈 화면에 추가”를 눌러요','오른쪽 위 “추가”를 눌러요']:samsung?['아래쪽 메뉴(≡)를 눌러요','“현재 페이지 추가”를 눌러요','“홈 화면”을 골라요']:['오른쪽 위 점 세 개(⋮)를 눌러요','“홈 화면에 추가” 또는 “앱 설치”를 눌러요','“설치” 또는 “추가”를 눌러요'];
+      e='이미 설치했다면 홈 화면에 “코인 위험도” 아이콘이 있어요.';
+    }
+    $('ih').textContent=t;$('ip').textContent=p;$('ip').hidden=!p;$('ie').textContent=e;$('ie').hidden=!e;
+    $('il').hidden=!s.length;$('il').replaceChildren(...s.map(x=>Object.assign(document.createElement('li'),{textContent:x})));
+    if(!$('idlg').open)$('idlg').showModal();
+  }
+  async function ask(){const x=ev;ev=null;$('idlg').close();try{await x.prompt();if((await x.userChoice).outcome==='accepted')btn(false)}catch{guide()}}
+  $('inst').addEventListener('click',()=>{
+    if(kakao){clearTimeout(timer);timer=setTimeout(()=>document.hidden||guide(),1500);location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(url)}
+    else ev?ask():guide();
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer)});
+  $('igo').addEventListener('click',ask);$('ix').addEventListener('click',()=>$('idlg').close());
+  $('idlg').addEventListener('click',e=>{if(e.target===$('idlg'))$('idlg').close()});
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;btn(true);if($('idlg').open)guide()});
+  addEventListener('appinstalled',()=>{ev=null;btn(false);if($('idlg').open)$('idlg').close()});
+  if(new URLSearchParams(location.search).has('install')){
+    try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
+    if(!alone&&(ios||and))guide();
+  }
 }
 </script>
 </body>

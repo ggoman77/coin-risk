@@ -31,5 +31,11 @@
    "purpose": "maskable"
   }
  ],
- "id": "/coin-risk/"
+ "id": "/coin-risk/",
+ "related_applications": [
+  {
+   "platform": "webapp",
+   "url": "https://ggoman77.github.io/coin-risk/manifest.json"
+  }
+ ]
 }
