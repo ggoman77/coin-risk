@@ -146,7 +146,7 @@ def altseason():
 # ---------- 거시 환경 (점수에 넣지 않음) ----------
 # 이름: (비교 일수, 며칠까지 늦어도 되는지, % 변화인지, 순풍 기준, 역풍 기준)
 MACRO = {"ff": (90, 7, False, -0.01, 0.01), "t10": (30, 7, False, -0.2, 0.2),
-         "usd": (30, 7, True, -1.5, 1.5), "oil": (30, 16, True, -5, 10)}
+         "usd": (30, 7, True, -1.5, 1.5), "oil": (30, 16, True, -5, 8)}
 
 
 def src_ff():
@@ -180,9 +180,31 @@ def src_usd():
 
 
 def src_oil():
-    """미국 에너지정보청(EIA) WTI 현물 가격. datasets/oil-prices 가 옮겨 둔 파일."""
+    """WTI 원유. OKX 원유 선물의 지금 시세를 쓰고, 안 되면 며칠 늦은 EIA 현물 가격을 쓴다."""
+    try:
+        k = js("https://www.okx.com/api/v5/market/candles?instId=CL-USDT-SWAP&bar=1Dutc&limit=60")["data"]
+        ser = {day(datetime.fromtimestamp(int(x[0]) / 1000, UTC)): float(x[4]) for x in k}
+        if len(ser) >= 40:
+            return ser
+    except Exception:
+        pass
     t = raw("https://raw.githubusercontent.com/datasets/oil-prices/main/data/wti-daily.csv", 2).decode()
     return {r["Date"]: float(r["Price"]) for r in list(csv.DictReader(io.StringIO(t)))[-150:] if r["Price"]}
+
+
+def war_index():
+    """지정학 위험 지수(GPR, Caldara & Iacoviello). 신문 기사로 잰 전쟁·테러 위험, 1985~2019년 평균이 100."""
+    import xlrd  # 깃허브에서만 쓴다
+    sh = xlrd.open_workbook(file_contents=raw("https://www.matteoiacoviello.com/gpr_files/data_gpr_daily_recent.xls", 2)).sheet_by_index(0)
+    h = sh.row_values(0)
+    rows = [(str(x[h.index("DAY")]).split(".")[0], x[h.index("GPRD")]) for x in (sh.row_values(i) for i in range(sh.nrows - 40, sh.nrows))]
+    rows = [(d, float(v)) for d, v in rows if re.fullmatch(r"\d{8}", d) and v not in ("", None)]
+    d = f"{rows[-1][0][:4]}-{rows[-1][0][4:6]}-{rows[-1][0][6:]}"
+    if (datetime.now(UTC).date() - datetime.strptime(d, "%Y-%m-%d").date()).days > 16:
+        raise RuntimeError("지수가 오래됨 " + d)
+    v = statistics.mean(x[1] for x in rows[-7:])
+    m = statistics.mean(x[1] for x in rows[-37:-7])
+    return {"v": round(v), "c": round((v / m - 1) * 100), "d": d, "w": "head" if v >= 130 else "tail" if v < 90 else "flat"}
 
 
 def macro():
@@ -204,6 +226,7 @@ def macro():
         return {"v": round(v, 2), "c": c, "d": d, "w": w}
     for k in MACRO:
         out[k] = safe("macro_" + k, lambda: one(k)) or {"v": None}
+    out["war"] = safe("war_index", war_index) or {"v": None}
     return out
 
 
@@ -323,8 +346,17 @@ def macro_shared():
     return x["macro"], x.get("econ"), x.get("dots"), x.get("odds")
 
 
-def wind(m):
-    w = [x["w"] for x in (m or {}).values() if x.get("v") is not None]
+def key4(m, o):
+    """핵심 4가지(전쟁, 금리, 유가, 달러)의 순풍·역풍. 금리는 다음 회의 확률이 60%를 넘으면 그쪽을 따른다."""
+    g = lambda k: (m.get(k) or {}).get("w") if (m.get(k) or {}).get("v") is not None else None
+    rate, nx = g("ff"), (o or {}).get("m")
+    if nx:
+        rate = "head" if nx[0]["up"] >= 60 else "tail" if nx[0]["down"] >= 60 else rate
+    return {"war": g("war"), "rate": rate, "oil": g("oil"), "usd": g("usd")}
+
+
+def wind(k4):
+    w = [x for x in k4.values() if x]
     if len(w) < 3:
         return None
     n = w.count("tail") - w.count("head")
@@ -527,7 +559,7 @@ def save(path, obj):
 
 def main():
     p = argparse.ArgumentParser()
-    for a in ("prev", "hist", "etf", "pmi", "out"):
+    for a in ("prev", "hist", "etf", "pmi", "war", "out"):
         p.add_argument("--" + a)
     a = p.parse_args()
     here = os.path.dirname(os.path.abspath(__file__))
@@ -560,7 +592,7 @@ def main():
         odd = safe("odds", lambda: odds(prev.get("odds")))
     mac = mac or {k: {"v": None} for k in MACRO}
     eco = eco or prev.get("econ")  # 한 달에 한 번 나오는 자료라 직전 값을 달 이름과 함께 유지
-    latest = {"t": t, "score": score, "n": n, "ind": I, "etf": etf, "macro": mac, "wind": wind(mac),
+    latest = {"t": t, "score": score, "n": n, "ind": I, "etf": etf, "macro": mac, "key": key4(mac, odd), "wind": wind(key4(mac, odd)),
               "econ": eco, "odds": odd, "dots": dot or prev.get("dots"), "ethbtc": safe("ethbtc", ethbtc),
               "day": compare(hist, t, s, 24, 14), "week": compare(hist, t, s, 168, 26)}
     entry = {"t": t, "score": score, "n": n, "s": s}
@@ -575,6 +607,9 @@ def main():
         pmi = load(a.pmi, None) or prev.get("pmi")
         if pmi:
             latest["pmi"] = pmi
+        news = load(a.war, None) or prev.get("war")
+        if news and t - news["t"] < 3 * 86400:
+            latest["war"] = news
         latest["arm"], fired = alerts(prev, score)
         save(a.out, {"latest": latest, "entry": entry, "alerts": fired, "errors": ERR})
         print("알림", fired or "없음")

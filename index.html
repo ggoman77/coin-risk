@@ -70,6 +70,16 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 </style>
 <section class="cmp" aria-label="점수 비교"><div id="cd"></div><div id="cw"></div></section>
 <style>
+#k4{background:var(--panel);border-top:1px solid var(--line);padding:18px 0 16px}
+#kg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line);margin-top:10px}
+#kg div{background:var(--panel);padding:12px 10px 12px 0}#kg div:nth-child(even){padding-left:14px}
+#kg h3{font-size:15px;font-weight:600}#kg b{display:block;font-size:25px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums}
+#kg small{display:block;font-size:13px;line-height:1.4;color:var(--sub)}
+#wn{margin-top:12px;font-size:15px}#wn small{display:block;font-size:13px;color:var(--sub);margin-top:3px}#wn a{color:inherit}
+@media(min-width:640px){#kg{grid-template-columns:repeat(4,minmax(0,1fr))}#kg div+div{padding-left:14px}}
+</style>
+<section id="k4"><div class="in"><h2>핵심 4가지</h2><div id="kg"></div><div id="wn" hidden></div></div></section>
+<style>
 #next{display:block;background:var(--panel);border-top:1px solid var(--line);padding:14px 0}
 #next span{font-size:14px;color:var(--sub)}#next b{display:block;font-weight:600}
 </style>
@@ -123,7 +133,7 @@ header{background:#0b0d0e;color:#fff;padding:8px 0 24px}
 <section class="box" id="dotbox" hidden><div class="in"><h2>연준 점도표</h2><p id="ds" style="margin-top:4px"></p>
 <svg id="dc" role="img" aria-label="연준 위원들의 연말 금리 전망"></svg>
 <p class="note" id="dt"></p></div></section>
-<section class="box" id="macro"><div class="in"><h2>금리·달러·유가</h2><p class="note">돈이 들어오기 쉬운 때인지 봐요. 이 탭의 값은 위험 점수에 넣지 않아요.</p><ul id="ml"></ul></div></section>
+<section class="box" id="macro"><div class="in"><h2>전쟁·금리·달러·유가</h2><p class="note">돈이 들어오기 쉬운 때인지 봐요. 이 탭의 값은 위험 점수에 넣지 않아요.</p><ul id="ml"></ul></div></section>
 </div>
 <style>
 #dates .big{background:var(--panel);padding:22px 0}#dd{font-size:clamp(64px,22vw,104px);line-height:.9;font-weight:700;letter-spacing:-.04em}
@@ -149,7 +159,7 @@ footer h2{color:#fff;font-size:19px;margin-bottom:8px}footer p+p{margin-top:10px
   <p>14개 지표를 각각 0~100점으로 바꾼 뒤 비중대로 평균냈어요. 가격 위치 31, 선물 18, 심리 14, 자금 흐름 14, 알트 14, 국내 9예요.</p>
   <p>지표 색은 40점 미만이 초록, 40~70점이 노랑, 70점 이상이 빨강이에요.</p>
   <p>낮은 점수는 “과열이 아니다”라는 뜻이지 “안전하다”나 “바닥이다”라는 뜻이 아니에요. 낮은 상태에서도 가격은 더 내려갈 수 있어요.</p>
-  <p>물가·금리와 일정 탭은 참고용이고 점수에 넣지 않아요. 거시 환경은 높은지 낮은지가 아니라 오르는 중인지 내리는 중인지로 봐요. 순풍이 역풍보다 두 개 이상 많으면 순풍, 반대면 역풍이에요.</p>
+  <p>물가·금리와 일정 탭은 참고용이고 점수에 넣지 않아요. 거시 환경은 핵심 4가지(전쟁, 금리, 유가, 달러)로 판단해요. 순풍이 역풍보다 두 개 이상 많으면 순풍, 반대면 역풍이에요. 유가와 달러는 한 달 동안의 변화로, 금리는 다음 회의 확률로, 전쟁은 위험 지수가 130을 넘는지로 봐요.</p>
   <p>값을 못 가져온 지표는 “확인 안 됨”으로 두고 점수에서 빼요. 확인된 지표의 비중이 60%보다 작으면 점수를 내지 않아요.</p>
   <p>값은 하루 여섯 번쯤 자동으로 모아요. 실시간 시세가 아니에요.</p>
   <p>기준점은 과거 고점과 저점을 참고해 정한 값이라 앞으로도 맞는다는 보장은 없어요. 투자 권유가 아니에요.</p>
@@ -188,6 +198,7 @@ const W={z:10,rp:6,ma:7,w200:8,fng:14,fund:8,oi:5,ls:5,etf:8,stb:6,dom:5,alt:9,k
 const past=h=>{let a=0,w=0;for(const k in W)if(typeof h.s?.[k]==='number'){a+=h.s[k]*W[k];w+=W[k]}return w<60?null:Math.round(a/w)};
 const sgn=(n,d,u)=>n===0?'그대로':(n>0?'+':'-')+f(Math.abs(n),d)+u;
 const M=[
+ ['war','전쟁 위험 지수 (GPR)',m=>f(m.v),m=>`신문 기사로 잰 최근 7일 평균이에요. 오랜 평균은 100이에요. 한 달 평균보다 ${sgn(m.c,0,'%')}.`],
  ['ff','미국 기준금리 (상단)',m=>f(m.v,2)+'%',m=>`석 달 동안 ${sgn(m.c,2,'%p')}. `+{tail:'금리를 내리고 있어요.',head:'금리를 올리고 있어요.',flat:'움직이지 않고 있어요.'}[m.w]],
  ['t10','미국 10년물 금리',m=>f(m.v,2)+'%',m=>`한 달 동안 ${sgn(m.c,2,'%p')}. `+{tail:'돈 빌리는 비용이 낮아지고 있어요.',head:'돈 빌리는 비용이 빠르게 오르고 있어요.',flat:'큰 변화가 없어요.'}[m.w]],
  ['usd','달러지수 (DXY 산식)',m=>f(m.v,1),m=>`한 달 동안 ${sgn(m.c,1,'%')}. `+{tail:'달러가 약해지고 있어요.',head:'달러가 강해지고 있어요.',flat:'큰 변화가 없어요.'}[m.w]],
@@ -268,7 +279,7 @@ function draw(){
   }else o+=`<text x="0" y="90">기록이 쌓이면 흐름이 보여요.</text>`;
   s.innerHTML=o;
 }
-function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);odds();mac();econ();dots();rows();draw();dates()}
+function show(){if(!L)return;head();cmp('cd','어제',L.day);cmp('cw','지난주',L.week);keys();odds();mac();econ();dots();rows();draw();dates()}
 const fail=m=>{if(!L){$('at').textContent='';$('say').textContent=m}};
 // ---- 물가와 고용
 const mm=m=>Number(m.slice(5))+'월';
@@ -303,6 +314,22 @@ function pdraw(){
   o+=ln(A,'#d41f15')+ln(B,'var(--ink)');
   const lb=m=>Number(m.slice(2,4))+'년 '+Number(m.slice(5))+'월';
   s.innerHTML=o+`<text x="0" y="194">${lb(ms[0])}</text><text x="${R}" y="194" text-anchor="end">${lb(ms[ms.length-1])}</text>`;
+}
+// ---- 핵심 4가지
+function keys(){
+  const m=L.macro||{},k=L.key||{},g=$('kg'),o=L.odds?.m?.find(x=>x.t*1000>Date.now());g.textContent='';
+  const add=(n,w,v,s)=>{const d=el('div'),h=el('h3','',n);if(w&&V[w])h.append(el('span','tag '+V[w][1],V[w][0]));d.append(h,el('b','',v),el('small','',s));g.append(d)};
+  const ok=x=>typeof m[x]?.v==='number',no='확인 안 됨';
+  add('전쟁',k.war,ok('war')?f(m.war.v):no,ok('war')?`위험 지수, 평소 100 · ${md(m.war.d)}`:'');
+  add('금리',k.rate,ok('ff')?f(m.ff.v,2)+'%':no,o?`${kd(o.t*1000,{month:'long'})} 인상 확률 ${f(o.up)}%`:'');
+  add('유가',k.oil,ok('oil')?f(m.oil.v,1)+'달러':no,ok('oil')?`WTI, 한 달 ${sgn(m.oil.c,1,'%')}`:'');
+  add('달러',k.usd,ok('usd')?f(m.usd.v,1):no,ok('usd')?`달러지수, 한 달 ${sgn(m.usd.c,1,'%')}`:'');
+  const n=L.war,w=$('wn'),fresh=n&&typeof n.line==='string'&&Date.now()/1000-n.t<3*86400;w.hidden=!fresh;w.textContent='';
+  if(fresh){
+    const T={worse:['악화','r'],same:['그대로','n'],better:['완화','g']}[n.s],p=el('div','','전쟁 소식');p.style.fontWeight=600;if(T)p.append(el('span','tag '+T[1],T[0]));
+    const s=el('small','',when(n.t)+' 확인');for(const x of Array.isArray(n.src)?n.src.slice(0,3):[])if(String(x.u).startsWith('https://')){const a=el('a','',x.n);a.href=x.u;a.target='_blank';a.rel='noopener';s.append(' · ',a)}
+    w.append(p,el('div','',n.line),s);
+  }
 }
 // ---- 금리 결정 확률
 function odds(){

@@ -28,7 +28,9 @@ jobs:
         with:
           ref: main
       - name: 지표 수집
-        run: python3 collect.py
+        run: |
+          pip install -q xlrd==2.0.1 || true
+          python3 collect.py
       - name: 기록 저장
         run: |
           git config user.name "github-actions[bot]"

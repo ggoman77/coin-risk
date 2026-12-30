@@ -23,4 +23,4 @@
 
 ## 데이터 출처
 
-Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, 미국 노동통계국, 연준, Kalshi, 뉴욕 연은, 미국 재무부, 유럽중앙은행, EIA
+Coin Metrics, Binance 공개 자료, OKX, alternative.me, DefiLlama, CoinGecko, Upbit, Bithumb, 미국 노동통계국, 연준, Kalshi, 뉴욕 연은, 미국 재무부, 유럽중앙은행, EIA, [GPR 지수](https://www.matteoiacoviello.com/gpr.htm)(Caldara & Iacoviello)
