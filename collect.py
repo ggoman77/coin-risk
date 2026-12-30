@@ -248,12 +248,52 @@ def econ():
     return out
 
 
+# ---------- 연준 점도표 (점수에 넣지 않음) ----------
+SEP = ["2026-12-09", "2027-03-17", "2027-06-09", "2027-09-15", "2027-11-17"]  # 점도표가 나오는 회의
+
+
+def dots_parse(page, d):
+    """연준 원문(접근성 버전)의 점 개수 표. 앞뒤가 안 맞으면 오류를 내고 쓰지 않는다."""
+    for tb in re.findall(r"<table.*?</table>", page, re.S | re.I):
+        rows, years = [], None
+        for tr in re.findall(r"<tr.*?</tr>", tb, re.S | re.I):
+            c = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>|&nbsp;|&#160;", " ", x)).strip()
+                 for x in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S | re.I)]
+            if any(re.match(r"longer run", x, re.I) for x in c) and not rows:
+                years = [x[:4] if re.match(r"20\d\d", x) else "long" for x in c if re.match(r"20\d\d|longer run", x, re.I)]
+            elif years and c and re.fullmatch(r"\d\.\d{3}", c[0]) and len(c) == len(years) + 1:
+                rows.append({"l": float(c[0]), "n": [int(x) if x.isdigit() else 0 for x in c[1:]]})
+        if len(rows) < 8:
+            continue
+        rows = [x for x in rows if any(x["n"])]
+        tot = [sum(x["n"][i] for x in rows) for i in range(len(years))]
+        if years[0] != d[:4] or years[-1] != "long" or not all(10 <= t <= 19 for t in tot):
+            raise RuntimeError(f"점도표 형식이 다름 {years} {tot}")
+        med = []
+        for i, t in enumerate(tot):
+            v = sorted(x["l"] for x in rows for _ in range(x["n"][i]))
+            med.append(round((v[(t - 1) // 2] + v[t // 2]) / 2, 4))
+        return {"d": d, "y": years, "r": rows, "med": med}
+    raise RuntimeError("점도표 표를 찾지 못함")
+
+
+def dots(old):
+    due = max(x for x in SEP if x <= day(datetime.now(UTC)))
+    if old and old["d"] >= due:
+        return old
+    new = dots_parse(raw(f"https://www.federalreserve.gov/monetarypolicy/fomcprojtabl{due.replace('-', '')}.htm", 2)
+                     .decode("utf-8", "replace"), due)
+    if old:
+        new["prev"] = {"d": old["d"], "y": old["y"], "med": old["med"]}
+    return new
+
+
 def macro_shared():
     """예약 작업용: 깃허브가 모아 둔 거시·물가 값을 그대로 쓴다."""
     x = js("https://raw.githubusercontent.com/ggoman77/coin-risk/main/data.json")["latest"]
     if time.time() - x["t"] > 3 * 86400 or not x.get("macro"):
         raise RuntimeError("깃허브 거시 값이 오래됨")
-    return x["macro"], x.get("econ")
+    return x["macro"], x.get("econ"), x.get("dots")
 
 
 def wind(m):
@@ -487,13 +527,13 @@ def main():
     s = {k: x.get("s") for k, x in I.items()}
     score, n = total(s)
     if task:
-        mac, eco = safe("macro", macro_shared) or (None, None)
+        mac, eco, dot = safe("macro", macro_shared) or (None, None, None)
     else:
-        mac, eco = macro(), safe("econ", econ)
+        mac, eco, dot = macro(), safe("econ", econ), safe("dots", lambda: dots(prev.get("dots")))
     mac = mac or {k: {"v": None} for k in MACRO}
     eco = eco or prev.get("econ")  # 한 달에 한 번 나오는 자료라 직전 값을 달 이름과 함께 유지
     latest = {"t": t, "score": score, "n": n, "ind": I, "etf": etf, "macro": mac, "wind": wind(mac),
-              "econ": eco, "ethbtc": safe("ethbtc", ethbtc),
+              "econ": eco, "dots": dot or prev.get("dots"), "ethbtc": safe("ethbtc", ethbtc),
               "day": compare(hist, t, s, 24, 14), "week": compare(hist, t, s, 168, 26)}
     entry = {"t": t, "score": score, "n": n, "s": s}
     print("점수", score, "| 확인된 지표", n, "/", len(WEIGHT), "| 거시", latest["wind"])
