@@ -1,0 +1,29 @@
+name: probe
+on: {push: {branches: [probe]}}
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          cat > p.py <<'P'
+          import json,urllib.request as u
+          def g(x):
+              r=u.Request(x,headers={"User-Agent":"coin-risk (github.com/ggoman77/coin-risk)","Accept":"application/json"})
+              return json.loads(u.urlopen(r,timeout=30).read())
+          def n(t): print("::notice::"+str(t)[:1500].replace("\n"," "))
+          try:
+              d=g("https://api.elections.kalshi.com/trade-api/v2/events?series_ticker=KXFEDDECISION&status=open&with_nested_markets=true&limit=5")
+              for e in sorted(d["events"],key=lambda e:e["event_ticker"])[:3]:
+                  n([e["event_ticker"],e["title"],e.get("strike_date")]+[(m["ticker"],m.get("yes_sub_title"),{k:m.get(k) for k in m if "bid" in k or "ask" in k or "last" in k or "volume" in k or k=="close_time"}) for m in e["markets"]])
+          except Exception as e: n("kalshi ERR %r"%e)
+          try:
+              d=g("https://gamma-api.polymarket.com/public-search?q=fed%20decision%20january&events_status=active&limit_per_type=4")
+              for e in d.get("events",[])[:4]: n([e["title"],e.get("endDate"),e.get("volume")]+[(m.get("groupItemTitle"),m.get("outcomePrices")) for m in e["markets"]])
+          except Exception as e: n("poly ERR %r"%e)
+          try:
+              d=g("https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json"); n(d)
+          except Exception as e: n("effr ERR %r"%e)
+          P
+          python3 p.py
