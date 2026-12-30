@@ -18,6 +18,8 @@
 | `index.html` | 화면 |
 | `collect.py` | 지표 수집과 점수 계산 (비중과 기준점은 맨 위 `WEIGHT`, `CURVE`) |
 | `etf.json` | 비트코인 현물 ETF 하루 순유입(백만 달러). 자동 수집 안 됨, 확인된 값만 직접 추가 |
+| `pmi.json` | 미국 제조업 PMI(ISM). 한 달에 한 번 직접 추가 |
+| `war.json` | 전쟁 소식 한두 줄과 기사 링크. 직접 추가, 사흘 지나면 화면에서 사라짐 |
 | `data.json` | 최신 값과 기록 (자동으로 갱신) |
 | `.github/workflows/update.yml` | 하루 여섯 번 수집하고 페이지에 반영 |
 

@@ -609,12 +609,15 @@ def main():
     if n == 0:
         raise SystemExit("모든 지표를 가져오지 못해 저장하지 않음")
     if task:
-        pmi = load(a.pmi, None) or prev.get("pmi")
-        if pmi:
-            latest["pmi"] = pmi
-        news = load(a.war, None) or prev.get("war")
-        if news and t - news["t"] < 3 * 86400:
-            latest["war"] = news
+        pmi, news = load(a.pmi, None) or prev.get("pmi"), load(a.war, None) or prev.get("war")
+    else:  # 깃허브: 직접 확인해 저장소에 넣어 둔 값
+        own = lambda f: safe(f, lambda: load(os.path.join(here, f), None))
+        pmi, news = own("pmi.json"), own("war.json")
+    if pmi and isinstance(pmi.get("v"), (int, float)):
+        latest["pmi"] = pmi
+    if news and t - news["t"] < 3 * 86400:  # 사흘 지난 소식은 뺀다
+        latest["war"] = news
+    if task:
         latest["arm"], fired = alerts(prev, score)
         save(a.out, {"latest": latest, "entry": entry, "alerts": fired, "errors": ERR})
         print("알림", fired or "없음")
