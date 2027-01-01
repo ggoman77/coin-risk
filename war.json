@@ -1,19 +1,19 @@
 {
- "t": 1798700068,
- "s": "worse",
- "line": "트럼프가 이란 대규모 공격을 다시 검토한다는 보도에 유가가 4% 가까이 뛰었어요. 아직 결정된 건 아니에요. 예멘 후티는 사우디를 공격하고 있고, 쿠바와 미국의 긴장도 이어져요.",
+ "t": 1798825782,
+ "s": "same",
+ "line": "트럼프가 이란 공격이 임박한 건 아니라고 했지만, 할지 말지는 아직 정하지 않았어요. 호르무즈의 선박 피해와 사우디·예멘 후티의 충돌은 이어지고 있어요.",
  "src": [
   {
-   "n": "아랍뉴스(로이터)",
-   "u": "https://www.arabnews.com/business/oil-prices-up-nearly-4-following-report-that-us-is-weighing-new-iran-strikes-3018372"
-  },
-  {
    "n": "블룸버그",
-   "u": "https://www.bloomberg.com/news/articles/2026-12-30/stock-market-today-dow-s-p-live-updates"
+   "u": "https://www.bloomberg.com/news/articles/2027-01-01/trump-says-nothing-imminent-iran-worries-new-strikes-middle-east"
   },
   {
-   "n": "CNN",
-   "u": "https://www.cnn.com/2026/12/30/politics/live-news/us-cuba-strikes-fallout"
+   "n": "걸프뉴스",
+   "u": "https://gulfnews.com/world/mena/us-iran-war-7-things-uae-residents-need-to-know-today-jan-1-2027-1.500802207"
+  },
+  {
+   "n": "AP",
+   "u": "https://www.clickondetroit.com/news/world/2027/01/01/israeli-strikes-kill-14-palestinians-and-other-mideast-news/"
   }
  ]
 }
