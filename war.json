@@ -1,19 +1,19 @@
 {
- "t": 1798825782,
- "s": "same",
- "line": "트럼프가 이란 공격이 임박한 건 아니라고 했지만, 할지 말지는 아직 정하지 않았어요. 호르무즈의 선박 피해와 사우디·예멘 후티의 충돌은 이어지고 있어요.",
+ "t": 1798870449,
+ "s": "worse",
+ "line": "미국과 이스라엘이 2일 이란을 다시 대규모로 공습했고, 이란도 미사일로 반격했어요. 이란은 걸프 쪽 항구에 들어가는 유조선도 공격하겠다고 해서 유가가 뛰고 비트코인은 내렸어요.",
  "src": [
   {
-   "n": "블룸버그",
-   "u": "https://www.bloomberg.com/news/articles/2027-01-01/trump-says-nothing-imminent-iran-worries-new-strikes-middle-east"
-  },
-  {
-   "n": "걸프뉴스",
-   "u": "https://gulfnews.com/world/mena/us-iran-war-7-things-uae-residents-need-to-know-today-jan-1-2027-1.500802207"
+   "n": "CNN",
+   "u": "https://www.cnn.com/2027/01/01/world/live-news/us-iran-strikes"
   },
   {
    "n": "AP",
-   "u": "https://www.clickondetroit.com/news/world/2027/01/01/israeli-strikes-kill-14-palestinians-and-other-mideast-news/"
+   "u": "https://www.clickondetroit.com/news/world/2027/01/02/the-latest-iran-war-reignited-with-new-strikes-from-us-and-israel/"
+  },
+  {
+   "n": "뉴스1",
+   "u": "https://www.news1.kr/world/usa-canada/6405517"
   }
  ]
 }
